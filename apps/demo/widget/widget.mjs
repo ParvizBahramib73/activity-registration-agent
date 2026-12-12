@@ -31,11 +31,12 @@ if(privateView){
 }
 
 const fields=[['age','Age'],['activity','Activity'],['day','Day'],['maxPriceMinor','Budget'],['level','Level']];
-const choices={age:Array.from({length:19},(_,i)=>String(i)),activity:['','soccer','swimming','basketball','gymnastics','tennis','running','martial arts','dance','volleyball','robotics','coding','science','art','music','writing','chess','engineering'],day:['','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],level:['','beginner','intermediate','all']};
+const choices={age:['',...Array.from({length:19},(_,i)=>String(i))],activity:['','soccer','swimming','basketball','gymnastics','tennis','running','martial arts','dance','volleyball','robotics','coding','science','art','music','writing','chess','engineering'],day:['','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],level:['','beginner','intermediate','all']};
 function labelFor(key){const v=context[key];return key==='age'?(v===undefined?'Set age':'Age '+v):key==='maxPriceMinor'?(v===undefined?'Any budget':'Up to '+new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(v/100)):v??'Any '+fields.find(f=>f[0]===key)[1].toLowerCase();}
 function preferences(){
  const el=$('preferences');el.replaceChildren();el.hidden=!Object.keys(context).length;
  if(el.hidden)return;
+ const heading=node('small','Your preferences · Tap to edit','preferences-heading');el.append(heading);
  for(const [key,label] of fields){const b=node('button',labelFor(key)+' ✎');b.type='button';b.setAttribute('aria-label','Edit '+label.toLowerCase());b.disabled=busy;b.onclick=()=>editPreference(key,label);el.append(b);}
  if(undoContext){const b=node('button','Undo last change');b.type='button';b.disabled=busy;b.onclick=()=>send('Undo last preference change',undoContext,true);el.append(b);}
 }
@@ -45,10 +46,11 @@ function editPreference(key,label){
  const caption=node('label','Change '+label.toLowerCase());caption.htmlFor='preference-value';box.append(caption);
  const input=document.createElement(key==='maxPriceMinor'?'input':'select');input.id='preference-value';
  if(key==='maxPriceMinor'){input.type='number';input.min='0';input.step='0.01';input.max='1000000';input.placeholder='Any budget';input.value=context[key]===undefined?'':String(context[key]/100);}
- else{for(const value of choices[key]){const opt=node('option',value===''?'Any '+label.toLowerCase():value);opt.value=value;input.append(opt);}input.value=context[key]===undefined?(key==='age'?'8':''):String(context[key]);}
+ else{for(const value of choices[key]){const opt=node('option',value===''?(key==='age'?'Choose age':'Any '+label.toLowerCase()):value);opt.value=value;input.append(opt);}input.value=context[key]===undefined?(key==='age'?'':''):String(context[key]);}
+ if(key==='age')input.required=true;
  box.append(input);
  const apply=node('button','Update');apply.type='button';apply.onclick=()=>{if(!input.checkValidity()){input.reportValidity();return;}const next={...context};if(input.value==='')delete next[key];else next[key]=key==='age'?Number(input.value):key==='maxPriceMinor'?Math.round(Number(input.value)*100):input.value;send('Update '+label.toLowerCase(),next);};
- const cancel=node('button','Cancel');cancel.type='button';cancel.onclick=preferences;box.append(apply,cancel);input.focus();
+ const cancel=node('button','Cancel');cancel.type='button';cancel.onclick=()=>{preferences();box.querySelector('[aria-label="Edit '+label.toLowerCase()+'"]')?.focus();};box.append(apply,cancel);input.focus();
 }
 function node(tag,text,className){const el=document.createElement(tag);el.textContent=text;if(className)el.className=className;return el;}
 function append(text,user=false){$('messages').append(node('div',text,'bubble'+(user?' user':'')));$('messages').scrollTop=$('messages').scrollHeight;}
@@ -64,8 +66,8 @@ async function send(message,editedContext=null,isUndo=false){
  try{
  const response=await fetch('/api/demo/'+club+(editedContext?'/preferences':'/chat'),{method:'POST',headers:{'Content-Type':'application/json',...(key?{'Authorization':'Bearer '+key}:{})},credentials:'omit',cache:'no-store',redirect:'error',body:JSON.stringify(editedContext?{context:editedContext}:{message,context}),signal:AbortSignal.timeout(15000)});
  if(!response.ok)throw Error('Request failed');const data=await response.json();if(turn!==epoch)return;
- if(privateView&&liveKey&&!editedContext)$('private-status').textContent=data.mode==='ai'?'Live AI response received.':data.fallback?'AI failed; mock fallback used.':'Live AI not authorized or disabled; mock response.';context=data.context??{};if(JSON.stringify(before)!==JSON.stringify(context)){undoContext=isUndo?null:before;if(registration?.box)registration.box.remove();registration=null;for(const old of $('messages').querySelectorAll('.program .register,.alternatives button')){old.disabled=true;old.title='Previous preferences';}}preferences();loading.remove();append(data.message);if(data.trace?.tool==='search_programs'&&data.programs?.length===0){const options=node('div','','alternatives');for(const option of data.suggestions??[]){const b=node('button',option.label+' ('+option.count+')');b.type='button';b.onclick=()=>send(option.message);options.append(b);}if(options.childElementCount)$('messages').append(options);else append('Try changing one or more preferences.');}
- $('mode').textContent='DEMO · '+(data.mode==='ai'?'AI-assisted':'Mock mode')+' · Synthetic data only';
+ if(privateView&&liveKey&&!editedContext)$('private-status').textContent=data.mode==='ai'?'Live AI response received.':data.fallback?'AI failed; mock fallback used.':'Live AI not authorized or disabled; mock response.';context=data.context??{};if(JSON.stringify(before)!==JSON.stringify(context)){undoContext=isUndo?null:before;if(registration?.box)registration.box.remove();registration=null;for(const old of $('messages').querySelectorAll('.program .register,.alternatives button')){old.disabled=true;old.title='Previous preferences';if(old.matches('.register'))old.textContent='Previous match';}}preferences();loading.remove();append(data.message);if(data.trace?.tool==='search_programs'&&data.programs?.length===0){const options=node('div','','alternatives');for(const option of data.suggestions??[]){const b=node('button',option.label+' ('+option.count+')');b.type='button';b.onclick=()=>send(option.message);options.append(b);}if(options.childElementCount)$('messages').append(options);else append('Try changing one or more preferences.');}
+ $('mode').textContent='DEMO · '+(editedContext?'Preference search · No AI call':data.mode==='ai'?'AI-assisted':'Mock mode')+' · Synthetic data only';
  $('trace').textContent=JSON.stringify(data.trace??{status:'clarification'},null,2);
  for(const p of data.programs??[]){const card=node('article','','program');card.append(node('strong',p.name),node('p','Ages '+p.minAge+'–'+p.maxAge+' · '+p.schedule.day+' '+p.schedule.localTime),node('p',new Intl.NumberFormat('en-US',{style:'currency',currency:p.price.currency}).format(p.price.amountMinor/100)+' / '+p.price.basis,'price'),node('p',p.remainingSeats+' demo spots · '+p.level));const reasons=data.recommendations?.find(r=>r.programId===p.programId)?.reasons??[];if(reasons.length){const why=node('div','','why');why.append(node('strong','Why it matches'));const list=node('ul','');for(const reason of reasons)list.append(node('li',reason));why.append(list);card.append(why);}const button=node('button','Register (demo)','register');button.type='button';button.onclick=()=>beginRegistration(p);card.append(button);$('messages').append(card);}
  }catch{if(turn===epoch){loading.remove();append('The demo service is unavailable. Please try again.');}}
@@ -85,7 +87,7 @@ function beginRegistration(program){
  const action=(label,fn)=>{const b=node('button',label,'register');b.type='button';b.onclick=fn;box.append(b);return b;};
  const cancel=()=>action('Cancel',()=>{if(active()){registration=null;box.remove();}});
  async function submit(confirm){
-  if(!active()||state.pending)return;
+  if(!active()||state.pending||busy)return;
   state.pending=true;render(confirm?'Confirming simulation…':'Checking eligibility…','No real payment or reservation.');
   try{
    const r=await fetch('/api/demo/'+club+'/registration',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({programId:program.programId,participantId:state.participant,demoSignedIn:true,confirm,requestId:state.requestId}),signal:AbortSignal.timeout(15000)});
