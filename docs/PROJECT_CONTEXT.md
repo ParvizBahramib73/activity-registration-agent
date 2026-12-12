@@ -36,3 +36,6 @@ Read-only tools: search_programs (activity, age, day, budget), get_program_detai
 
 ## Open questions
 Actual company integration scope, supported host platforms/CSP, identity and checkout contracts, legal/privacy requirements, real provider quotas, exact stack versions, pilot success baseline. Proposed target: >=95% correct catalog matches on frozen representative tests; zero fabricated prices/capacities, cross-tenant leaks or unauthorized registrations in tested cases. These are targets, not measured outcomes.
+
+## Phase 1 update (2026-12-12)
+Synthetic catalog and read-only tenant-scoped adapter implemented; six Node test cases authored, runtime NOT RUN. See [catalog contract](CATALOG_CONTRACT.md). Code commit: a4fcbfa888a5d787f113a5f65d7ac6d8fbc79983. No deployment or live API changes. Next: bounded Worker routes and model adapter.
