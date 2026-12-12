@@ -1,10 +1,10 @@
-import {normalizeConfig,embedCode} from './widget/config.mjs?v=2.4';
+import {normalizeConfig,embedCode} from './widget/config.mjs?v=3.1';
 const $=id=>document.getElementById(id);
 function apply(){
  const club=$('club').value;
  const c=normalizeConfig({name:$('name').value,color:$('color').value,welcome:$('welcome').value},club);
  const url=new URL('./widget/frame.html',location.href);
- url.search=new URLSearchParams({club,v:'2.4',...c});
+ url.search=new URLSearchParams({club,v:'3.1',...c});
  $('preview-frame').src=url.href;
  $('code').value=embedCode(location.origin,club,c);
  $('status').textContent='Preview updated. Settings are included in the installation code.';
