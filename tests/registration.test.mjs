@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHandler} from '../backend/api/handler.mjs';
+const catalog=JSON.parse(readFileSync(new URL('../data/catalog.json',import.meta.url),'utf8'));
+const handle=createHandler(catalog);
+const base={programId:'bk-01',participantId:'demo-child-8',demoSignedIn:true,confirm:false,requestId:'12345678-1234-1234-1234-123456789abc'};
+const send=(patch={},tenant='brightkids')=>handle(new Request('https://demo.example/api/demo/'+tenant+'/registration',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...base,...patch})}));
+test('review uses authoritative catalog price and charges zero',async()=>{const r=await send();assert.equal(r.status,200);const b=await r.json();assert.equal(b.state,'review');assert.equal(b.price.amountMinor,12000);assert.equal(b.amountChargedMinor,0);assert.equal(b.synthetic,true);});
+test('confirmation is repeatable and has no capacity mutation',async()=>{const a=await(await send({confirm:true})).json();const b=await(await send({confirm:true})).json();assert.equal(a.state,'simulated-confirmation');assert.equal(a.reference,b.reference);assert.equal(a.amountChargedMinor,0);assert.equal(catalog.programs.find(p=>p.programId==='bk-01').remainingSeats,4);});
+test('reject forged tenant and inactive program',async()=>{assert.equal((await send({programId:'fm-01'})).status,404);assert.equal((await send({programId:'bk-15'})).status,404);});
+test('reject full program and mismatched age',async()=>{assert.equal((await send({programId:'bk-04'})).status,409);assert.equal((await send({participantId:'demo-child-11'})).status,409);});
+test('reject unconfirmed simulated sign-in, real data and price override',async()=>{for(const p of [{demoSignedIn:false},{email:'fiction@example.invalid'},{price:1},{confirm:'true'},{requestId:'invalid'}])assert.equal((await send(p)).status,400);});
+test('registration never invokes AI',async()=>{let calls=0;const r=await handle(new Request('https://demo.example/api/demo/brightkids/registration',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(base)}),{ENABLE_AI:'true',AI:{run(){calls++;}},authorizeInference(){calls++;return true;}});assert.equal(r.status,200);assert.equal(calls,0);});
