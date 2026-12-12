@@ -3,6 +3,7 @@ const categories=['soccer','swimming','basketball','gymnastics','tennis','runnin
 const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 export const searchTool={type:'function',function:{name:'search_programs',description:'Find available synthetic courses. Extract only explicit constraints, including age. Use exact category and convert dollars to cents.',parameters:{type:'object',additionalProperties:false,properties:{activity:{type:'string',enum:categories},age:{type:'integer',minimum:0,maximum:18},day:{type:'string',enum:days},maxPriceMinor:{type:'integer',minimum:0},level:{type:'string',enum:['beginner','intermediate','all']},replyStyle:{type:'string',enum:['warm','concise','guiding'],description:'Optional conversational style only; never a search filter.'}},required:['age']}}};
 export function mockFilters(message) {
+ const correction=message.match(/\b(?:actually|correction:?)\s+(?:he(?:'s| is) |she(?:'s| is) |age (?:is )?)?(\d{1,2})\b/i)??message.match(/\b(?:he|she)(?:'s| is) actually (\d{1,2})\b/i);
  const age=message.match(/\b(\d{1,2})\s*(?:-\s*year\s*-\s*old|years?\s*old|yo\b)/i);
  const words=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen'];
  const written=message.match(/\b(?:child|son|daughter)\s+is\s+([a-z]+)\b/i)??message.match(/\b([a-z]+)\s+years?\s+old\b/i);
@@ -10,7 +11,7 @@ export function mockFilters(message) {
  const budget=message.match(/(?:under|below|up to|budget(?: of)?)\s*\$?\s*(\d+(?:\.\d{1,2})?)/i);
  const activity=categories.find(c=>new RegExp('\\b'+c+'\\b','i').test(message))??(/\bfootball\b/i.test(message)?'soccer':undefined);
  const day=days.find(d=>new RegExp('\\b'+d+'\\b','i').test(message));
- return {...(age?{age:Number(age[1])}:writtenAge>=0?{age:writtenAge}:{}),...(budget?{maxPriceMinor:Math.round(Number(budget[1])*100)}:{}),...(activity?{activity}:{}),...(day?{day}:{}),...(/\bbeginner\b/i.test(message)?{level:'beginner'}:{})};
+ return {...(correction?{age:Number(correction[1])}:age?{age:Number(age[1])}:writtenAge>=0?{age:writtenAge}:{}),...(budget?{maxPriceMinor:Math.round(Number(budget[1])*100)}:{}),...(activity?{activity}:{}),...(day?{day}:{}),...(/\bbeginner\b/i.test(message)?{level:'beginner'}:{})};
 }
 // Ground all explanations in validated preferences and the server catalog.
 export function matchReasons(program,filters){
@@ -47,6 +48,7 @@ export async function discover({message,service,provider,context={}}) {
  if(replyStyle==='warm'&&programs.length)reply='Good news! '+reply;
  if(replyStyle==='concise'&&programs.length)reply=programs.length+' matching '+(programs.length===1?'program':'programs')+' found.';
  if(replyStyle==='guiding')reply+=programs.length?' Review the match reasons below before choosing.':suggestions.length?' You can change one preference using the options below.':' Try changing your preferences.';
+ if(previous.age!==undefined&&filters.age!==previous.age)reply='Got it — age updated from '+previous.age+' to '+filters.age+'. '+reply;
  const recommendations=programs.map(p=>({programId:p.programId,reasons:matchReasons(p,filters)}));
  return {mode,fallback,...(diagnostic?{diagnostic}:{}),context:filters,message:reply,programs,recommendations,suggestions,...(replyStyle?{replyStyle}:{}),trace:{tool:'search_programs',count:programs.length}};
 }
