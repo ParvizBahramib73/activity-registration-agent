@@ -1,0 +1,38 @@
+# Project context and decision record
+
+Updated: 2026-12-12. Owner: repository owner. Stage: discovery and infrastructure proof of concept. This is a generic independent demo, not an official employer product.
+
+## Product requirements
+Parents should discover suitable activities via natural conversation on a club's website, compare programs, then register. The widget should be installable on diverse websites that permit scripts/iframes (not a guarantee of compatibility with every site). Support guest discovery without an account, then secure sign-in before adding children or paying. English-first demo. Demonstrate two fictional clubs (sports and STEM/arts), a shared widget and isolated catalogs, about 30 synthetic programs, follow-up questions, alternatives, responsive UI and an inspector showing sanitized tool events. Simulate login, participant selection, forms, review, checkout and confirmation; clearly mark simulations. No real charges or accounts.
+
+## Decisions and assumptions
+- D01 CONFIRMED: public GitHub repository; USD 0 initial budget.
+- D02 OBSERVED: Cloudflare Workers AI successfully responded using @cf/openai/gpt-oss-20b. Current template is only a smoke test.
+- D03 PROPOSED: Angular/TypeScript widget UI, small vanilla JS loader, iframe isolation, TypeScript Cloudflare Worker backend; GitHub Pages or Worker static assets for demos. Verify versions and free hosting terms before implementation.
+- D04 PROPOSED: single bounded agent with provider interface, function calling and deterministic catalog filters. No GPU, fine-tuning, vector database or multi-agent framework initially.
+- D05 PROPOSED: ProgramService adapter with MockProgramService first; future AuthorizedProgramService for approved existing registration platform. Actual API contracts, auth, staging and integration approvals are unknown. No internal employer material belongs in this repository.
+- D06 PROPOSED: real AI mode with explicit labeled deterministic mock fallback on quota/provider failure. Never represent mock mode as real AI.
+- D07 PROPOSED: phased registration; initial demo simulates checkout; future integration may hand off to existing hosted registration/payment screens before considering embedded full checkout.
+
+## Proposed architecture
+Host website -> widget loader -> isolated iframe -> Worker API -> agent orchestrator -> AI provider and tenant-scoped program tools -> synthetic catalog adapter. Backend is the authority for program results; UI renders validated structured cards. Session state bounded; validate request origin/configuration, tenant and session server-side. Origin/CORS alone is not authentication. Use trusted session-to-tenant binding, bounded tool calls, request size/time limits, quota/rate limits, and no arbitrary outbound URLs. Future account/payment operations require separate authorization and real backend validations.
+
+Proposed directories (not implemented): apps/widget, apps/demo-websites, backend/agent, backend/providers, backend/tools, backend/security, backend/api, data, tests, docs, Wrangler configuration.
+
+## Catalog and tools (proposed contracts)
+Catalog: programId, tenantId, name, description, category, minAge, maxAge, schedule/timezone, price/currency, capacity/availability, eligibility, active status, optional image. Define units and price meaning explicitly. Use server-generated IDs.
+Read-only tools: search_programs (activity, age, day, budget), get_program_details, check_availability, check_eligibility, get_program_price. Validate tool arguments; tenant comes from trusted server context, not model input. Future tools: get_registration_form, get_family_members (authenticated), create_registration_draft, get_checkout_url, get_registration_status. In demo, writes are simulated; in future require explicit confirmation, authorization, idempotency and backend revalidation. Never assert success before backend confirmation.
+
+## Roadmap
+0. Infrastructure: account, Worker, live model smoke test completed (user-provided evidence); repository created and documentation underway.
+1. Define minimal API schemas, synthetic catalog and frozen acceptance tests.
+2. Implement bounded Worker routes and MockProgramService; add mock AI and real AI adapters; stop automatic model inference on GET/static requests.
+3. Test actual function calling with deployed model before depending on it; implement deterministic fallback and structured card response.
+4. Implement responsive embeddable widget and two fictional demo sites; test on separate host origins.
+5. Add simulated registration with explicit confirmation and sanitized developer inspector.
+6. Run security, functional, accessibility, quota and failure tests; document outcomes.
+7. Owner-approved demo release; verify live deployment and rollback.
+8. Separately authorized future integration: read-only staging catalog first, then authenticated registration/payment through existing platform. Confirm requirements and API contracts privately.
+
+## Open questions
+Actual company integration scope, supported host platforms/CSP, identity and checkout contracts, legal/privacy requirements, real provider quotas, exact stack versions, pilot success baseline. Proposed target: >=95% correct catalog matches on frozen representative tests; zero fabricated prices/capacities, cross-tenant leaks or unauthorized registrations in tested cases. These are targets, not measured outcomes.
