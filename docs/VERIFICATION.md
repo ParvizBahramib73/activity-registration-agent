@@ -30,3 +30,6 @@ Updated 2026-12-12. Status definitions: OBSERVED = supplied evidence; TESTED = a
 
 ## Release gate
 No public live AI demo release until bounded quotas, input validation, tenant checks, error handling and abuse protection pass; no real registration/payment integration without separate approval. Record commit, environment, exact steps, actual results and evidence links, plus rollback and owner. Re-run checks on changes. A successful smoke test does not certify production readiness.
+
+## Phase 1 update (2026-12-12)
+Synthetic catalog and read-only tenant-scoped adapter implemented; six Node test cases authored, runtime NOT RUN. See [catalog contract](CATALOG_CONTRACT.md). Code commit: a4fcbfa888a5d787f113a5f65d7ac6d8fbc79983. No deployment or live API changes. Next: bounded Worker routes and model adapter.
