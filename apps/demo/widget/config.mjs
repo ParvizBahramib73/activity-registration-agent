@@ -6,7 +6,7 @@ export function normalizeConfig(input={},club='brightkids'){
 export function configFromQuery(query,club){return normalizeConfig({name:query.get('name'),color:query.get('color'),welcome:query.get('welcome')},club);}
 export function embedCode(origin,club,input){
  if(!['brightkids','future-minds'].includes(club))throw Error('Unknown club');
- const url=new URL('/widget/loader.js?v=2.4',origin);
+ const url=new URL('/widget/loader.js?v=3.1',origin);
  if(!['https:','http:'].includes(url.protocol))throw Error('Invalid origin');
  const c=normalizeConfig(input,club);
  const esc=v=>v.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
