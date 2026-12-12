@@ -10,7 +10,7 @@ function append(text,user=false){$('messages').append(node('div',text,'bubble'+(
 function toggle(open){$('panel').hidden=!open;$('launch').hidden=open;$('launch').setAttribute('aria-expanded',String(open));if(parent!==window)parent.postMessage({type:'activity-widget:resize',open},'*');(open?$('message'):$('launch')).focus();}
 $('launch').onclick=()=>toggle(true);$('close').onclick=()=>toggle(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('panel').hidden)toggle(false);});
-function reset(){epoch++;registration=null;context={};busy=false;$('send').disabled=false;$('message').value='';$('messages').replaceChildren();$('trace').textContent='No tool called yet.';append('Hi! Tell me a fictional age, activity, day or budget. I can help you find matching demo programs.');}
+function reset(){epoch++;registration=null;context={};busy=false;$('send').disabled=false;$('message').value='';$('messages').replaceChildren();$('trace').textContent='No tool called yet.';append(academy?'Hi! Let’s find a learning adventure. What is your fictional child’s age, and what do they enjoy?':'Hi! Let’s find a great activity. What is your fictional child’s age, and what do they enjoy?');}
 $('reset').onclick=reset;
 async function send(message){
  if(busy||!message.trim()||message.length>500)return;
@@ -19,7 +19,7 @@ async function send(message){
  try{
  const response=await fetch('/api/demo/'+club+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,context}),signal:AbortSignal.timeout(15000)});
  if(!response.ok)throw Error('Request failed');const data=await response.json();if(turn!==epoch)return;
- context=data.context??{};loading.remove();append(data.message);
+ context=data.context??{};loading.remove();append(data.message);if(data.trace?.tool==='search_programs'&&data.programs?.length===0){append('Try Any activity to explore other options at this club, or change your day or budget.');}
  $('mode').textContent='DEMO · '+(data.mode==='ai'?'AI-assisted':'Mock mode')+' · Synthetic data only';
  $('trace').textContent=JSON.stringify(data.trace??{status:'clarification'},null,2);
  for(const p of data.programs??[]){const card=node('article','','program');card.append(node('strong',p.name),node('p','Ages '+p.minAge+'–'+p.maxAge+' · '+p.schedule.day+' '+p.schedule.localTime),node('p',new Intl.NumberFormat('en-US',{style:'currency',currency:p.price.currency}).format(p.price.amountMinor/100)+' / '+p.price.basis,'price'),node('p',p.remainingSeats+' demo spots · '+p.level));const button=node('button','Register (demo)','register');button.type='button';button.onclick=()=>beginRegistration(p);card.append(button);$('messages').append(card);}
