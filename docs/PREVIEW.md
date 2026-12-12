@@ -9,3 +9,6 @@ TESTED: commit 22ae1234340a54e0596e14781cd6f30a2eeabe16, GitHub Actions run http
 
 ## First hosted preview attempt (2026-12-12)
 Owner connected Cloudflare Git builds and selected production branch feat/catalog-foundation. Initial master build failed with ENOENT for wrangler.preview.toml. Owner authorized a fresh commit on the development branch to trigger deployment of the isolated mock-only Worker. Deployment command: npx --yes wrangler@4.102.0 deploy --config wrangler.preview.toml. Deployment outcome not yet verified. Do not merge any automated configuration PR or change the original Worker.
+
+## Hosted mock smoke (2026-12-12)
+Owner screenshots show Ready deployment, version prefix 95650c, 100% traffic; Android Chrome rendered both fictional clubs. Soccer age 8 Saturday under $150 returned bk-01 at $120 with four synthetic seats in BrightKids, zero results in Future Minds. Both labeled Mock mode. Real-device registration not yet verified. Wide viewport screenshot shows compact iframe; mobile sizing and suggestion scrollbar need polish. No live model inference demonstrated. Next: guarded private AI smoke, with dedicated binding, persistent quota and secret, leaving public preview mock-only until validated.
