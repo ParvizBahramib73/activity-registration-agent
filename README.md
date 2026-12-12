@@ -23,3 +23,6 @@ Phase 3 CI succeeded for 231f6e2d4d0e96f24d842446c155324a72850bf6: https://githu
 
 ## Phase 5–6 update (2026-12-12)
 Two fictional sites, iframe loader, same-origin widget and static asset routing implemented. Previous 26-test CI succeeded for 5337c9ca37c81e94920e832a855c4919351147b9: https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/48991759240. Simulated registration endpoint and UI implemented (six additional API tests authored). See [registration](docs/REGISTRATION.md). Widget implementation commit 96ee2e7fa55a5d277426777b2e8993f8a3d1da60. No real authentication, payment or inventory mutation. New CI, browser, bundling and live Cloudflare tests NOT RUN at this update. Next: verify current CI, browser QA, isolated mock preview and private live model smoke. No deployment.
+
+## Phase 7 update (2026-12-12)
+Local mock-only Node preview, Playwright 1.58.2 desktop/mobile viewport scenarios and browser CI implemented. Commit 87a7d75e0e89ec5f3d33719a2ab7c437af9fccff. Baseline 32 Node tests passed at 12a6fbe: https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/48992118628. Browser CI pending; dependency resolution and lockfile, real mobile, cross-origin, Cloudflare build/live AI NOT RUN. No deployment. See PREVIEW.md in docs. Next verify browser workflow and fix failures before isolated Cloudflare preview.
