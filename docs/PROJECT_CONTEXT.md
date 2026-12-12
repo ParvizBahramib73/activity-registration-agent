@@ -39,3 +39,6 @@ Actual company integration scope, supported host platforms/CSP, identity and che
 
 ## Phase 1 update (2026-12-12)
 Synthetic catalog and read-only tenant-scoped adapter implemented; six Node test cases authored, runtime NOT RUN. See [catalog contract](CATALOG_CONTRACT.md). Code commit: a4fcbfa888a5d787f113a5f65d7ac6d8fbc79983. No deployment or live API changes. Next: bounded Worker routes and model adapter.
+
+## Phase 2 update (2026-12-12)
+Discovery handler, bounded single-call Workers AI adapter, deterministic mock fallback and eight additional tests implemented. See [Agent API](AGENT_API.md). Worker entry commit a3e3c1b5cccd980d3c810c6060bb65a29ca1a76b. Runtime tests, Worker bundling and live tool calling NOT RUN. AI is disabled without a server-side authorization/budget guard. No deployment; next execute tests and implement guard before live smoke test.
