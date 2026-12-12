@@ -21,6 +21,12 @@ export class InferenceBudget {
  }
 }
 export async function authorizeInference(request,env){
+ if(request.method!=='POST')return false;
+ const url=new URL(request.url);
+ if(!/^\/api\/demo\/(brightkids|future-minds)\/chat$/.test(url.pathname))return false;
+ if(request.headers.get('Sec-Fetch-Site')==='cross-site')return false;
+ const origin=request.headers.get('Origin');
+ if(origin!==null&&origin!==url.origin)return false;
  // Private smoke-test capability only; never place this secret in a public widget.
  const key=env.DEMO_AI_SECRET;
  if(typeof key!=='string'||key.length<32||request.headers.get('Authorization')!=='Bearer '+key||!env.INFERENCE_BUDGET)return false;
