@@ -1,0 +1,33 @@
+import {test,expect} from '@playwright/test';
+const base='http://127.0.0.1:8787';
+test('desktop discovery and registration',async({page})=>{
+ await page.goto(base+'/sports.html');
+ const frame=page.frameLocator('iframe[title="Activity discovery assistant"]');
+ await frame.getByRole('button',{name:'Open activity assistant'}).click();
+ await frame.getByRole('button',{name:'Soccer for my 8-year-old'}).click();
+ await expect(frame.getByText('Soccer Beginners',{exact:true})).toBeVisible();
+ await frame.getByRole('button',{name:'Register (demo)',exact:true}).first().click();
+ await frame.getByRole('button',{name:'Continue as demo parent'}).click();
+ await frame.getByRole('button',{name:'Demo child (11)',exact:true}).click();
+ await expect(frame.getByText('Unable to continue')).toBeVisible();
+ await frame.getByRole('button',{name:'Choose participant'}).click();
+ await frame.getByRole('button',{name:'Demo child (8)',exact:true}).click();
+ await expect(frame.getByText('Review demo registration')).toBeVisible();
+ await frame.getByRole('button',{name:'Confirm simulation'}).click();
+ await expect(frame.getByText('Demo registration confirmed')).toBeVisible();
+ await expect(frame.getByText(/No charge. No seat reserved/)).toBeVisible();
+});
+test('mobile academy, refinement and reset',async({page})=>{
+ await page.setViewportSize({width:375,height:667});
+ await page.goto(base+'/academy.html');
+ const frame=page.frameLocator('iframe[title="Activity discovery assistant"]');
+ await frame.getByRole('button',{name:'Open activity assistant'}).click();
+ await frame.getByRole('button',{name:'Robotics for my 8-year-old'}).click();
+ await expect(frame.getByText('Junior Robotics Lab',{exact:true})).toBeVisible();
+ await frame.getByRole('button',{name:'Saturday',exact:true}).click();
+ await expect(frame.getByText('Junior Robotics Lab',{exact:true})).toHaveCount(2);
+ await frame.getByRole('button',{name:'New conversation'}).click();
+ await expect(frame.getByText('Junior Robotics Lab',{exact:true})).toHaveCount(0);
+ await frame.getByRole('button',{name:'Close assistant'}).click();
+ await expect(frame.getByRole('button',{name:'Open activity assistant'})).toBeVisible();
+});
