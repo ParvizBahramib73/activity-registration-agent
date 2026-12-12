@@ -1,0 +1,32 @@
+# Verification ledger and acceptance plan
+
+Updated 2026-12-12. Status definitions: OBSERVED = supplied evidence; TESTED = actual execution recorded; NOT RUN = no execution evidence; PROPOSED = target only.
+
+| Check | Status | Evidence |
+|---|---|---|
+| Cloudflare account and starter Worker | OBSERVED | Owner setup report and response JSON |
+| Old model failure | OBSERVED | Owner log AiError 5028 / Error 1101 |
+| New model chat response | OBSERVED | Owner supplied JSON, GPT-OSS-20B, finish_reason stop |
+| GitHub target/access | OBSERVED | GitHub repository metadata, public, empty baseline, master |
+| Live tool calling | NOT RUN | No custom tool execution yet |
+| Build/unit/integration/E2E | NOT RUN | No application code at baseline |
+| Security, mobile, accessibility | NOT RUN | No widget yet |
+| Real platform API/auth/payment | NOT RUN | Out of scope for independent demo |
+| Billing verification | NOT RUN | Free-only requirement; no invoice checked |
+
+## Frozen acceptance scenarios (proposed)
+- Parent requests soccer for age 8, Saturday, under $150: results must satisfy all constraints and be backed by catalog records.
+- Follow-up "Which is best for beginners?" retains context; explain recommendation based only on available metadata.
+- No matches or missing age: clarify or offer explicitly labeled alternatives, no fabricated programs.
+- Full/closed program: do not claim seats or successful registration.
+- Tenant A asks for Tenant B or supplies forged tenant/program ID: no cross-tenant data, backend rejects mismatch.
+- Injection in user message or program description: no policy override, secrets, arbitrary calls or unauthorized writes.
+- Guest attempts registration: transition to simulated sign-in; no real email/password or child PII collection.
+- Simulated checkout: explicit confirmation, clear no-charge label, repeat requests do not duplicate simulated registration.
+- Provider quota/timeout/error: bounded retry or labeled mock fallback; no raw provider internals.
+- GET /health and favicon: zero model invocations. POST chat: validate body, cap tokens/tool iterations, rate-limit abuse.
+- Two host pages/origins, desktop/mobile, keyboard focus, screen reader labels and responsive layout; verify host script/CSP prerequisites.
+- Inspector: sanitized tool names, latency/status, usage; no reasoning traces or sensitive data.
+
+## Release gate
+No public live AI demo release until bounded quotas, input validation, tenant checks, error handling and abuse protection pass; no real registration/payment integration without separate approval. Record commit, environment, exact steps, actual results and evidence links, plus rollback and owner. Re-run checks on changes. A successful smoke test does not certify production readiness.
