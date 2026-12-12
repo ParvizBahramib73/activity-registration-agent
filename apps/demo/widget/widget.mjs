@@ -1,8 +1,10 @@
+import {configFromQuery} from './config.mjs?v=2.4';
 const $=id=>document.getElementById(id);
 const club=new URL(location.href).searchParams.get('club');
 if(!['brightkids','future-minds'].includes(club))throw Error('Unknown fictional club');
 const academy=club==='future-minds';
-document.body.classList.toggle('academy',academy);
+const config=configFromQuery(new URLSearchParams(location.search),club);
+document.body.classList.toggle('academy',academy);document.body.style.setProperty('--accent',config.color);document.querySelector('header strong').textContent=config.name;
 $('club').textContent=academy?'Future Minds Academy':'BrightKids Sports Club';
 $('developer').hidden=new URLSearchParams(location.search).get('debug')!=='1';
 let context={},busy=false,epoch=0,registration=null;
@@ -27,7 +29,7 @@ function append(text,user=false){$('messages').append(node('div',text,'bubble'+(
 function toggle(open){if(!open&&privateView){liveKey='';$('private-secret').value='';$('private-status').textContent='Locked. Mock mode.';}$('panel').hidden=!open;$('launch').hidden=open;$('launch').setAttribute('aria-expanded',String(open));if(parent!==window)parent.postMessage({type:'activity-widget:resize',open},'*');(open?$('message'):$('launch')).focus();}
 $('launch').onclick=()=>toggle(true);$('close').onclick=()=>toggle(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('panel').hidden)toggle(false);});
-function reset(){liveKey='';$('private-secret').value='';$('private-status').textContent='Locked. Mock mode.';$('mode').textContent='DEMO · Mock mode · Synthetic data only';epoch++;registration=null;context={};preferences();busy=false;$('send').disabled=false;$('message').value='';$('messages').replaceChildren();$('trace').textContent='No tool called yet.';append(academy?'Hi! Let’s find a learning adventure. What is your fictional child’s age, and what do they enjoy?':'Hi! Let’s find a great activity. What is your fictional child’s age, and what do they enjoy?');}
+function reset(){liveKey='';$('private-secret').value='';$('private-status').textContent='Locked. Mock mode.';$('mode').textContent='DEMO · Mock mode · Synthetic data only';epoch++;registration=null;context={};preferences();busy=false;$('send').disabled=false;$('message').value='';$('messages').replaceChildren();$('trace').textContent='No tool called yet.';append(config.welcome||(academy?'Hi! Let’s find a learning adventure. What is your fictional child’s age, and what do they enjoy?':'Hi! Let’s find a great activity. What is your fictional child’s age, and what do they enjoy?'));}
 $('reset').onclick=reset;
 async function send(message){
  if(busy||!message.trim()||message.length>500)return;
