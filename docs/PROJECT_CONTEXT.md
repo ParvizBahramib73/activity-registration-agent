@@ -42,3 +42,6 @@ Synthetic catalog and read-only tenant-scoped adapter implemented; six Node test
 
 ## Phase 2 update (2026-12-12)
 Discovery handler, bounded single-call Workers AI adapter, deterministic mock fallback and eight additional tests implemented. See [Agent API](AGENT_API.md). Worker entry commit a3e3c1b5cccd980d3c810c6060bb65a29ca1a76b. Runtime tests, Worker bundling and live tool calling NOT RUN. AI is disabled without a server-side authorization/budget guard. No deployment; next execute tests and implement guard before live smoke test.
+
+## Phase 3 update (2026-12-12)
+Baseline 14-test CI workflow succeeded on push and PR for daa3f0c9355f3e8e81c736e3d7e8bd96b0c2b5db: https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/48990808484 . Private bearer-secret guard, persistent global 100/day and 5/minute reservation caps, Wrangler config and five additional tests implemented; Worker wiring commit aec130106fc2e5ed388430a5f2bef4ff05c41e48. See [budget guard](BUDGET_GUARD.md). New runtime tests pending verification; live Cloudflare transaction, tool calling and bundling NOT RUN. AI disabled by default; no deployment. Next verify CI and prepare isolated preview; conversation memory still pending.
