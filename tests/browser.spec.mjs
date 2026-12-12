@@ -60,3 +60,22 @@ test('public widget never exposes private controls or sends bearer header',async
  expect((await pending).headers().authorization).toBeUndefined();
  await expect(frame.getByText('Why it matches')).toBeVisible();
 });
+
+test('configuration studio customizes the actual widget and emits safe embed code',async({page})=>{
+ await page.goto(base+'/studio.html');
+ await page.getByLabel('Assistant name').fill('Adventure Guide');
+ await page.getByLabel('Brand color').selectOption('#2563eb');
+ await page.getByLabel('Welcome message').fill('Welcome to our fictional club!');
+ await page.getByRole('button',{name:'Apply preview'}).click();
+ const frame=page.frameLocator('#preview-frame');
+ await frame.getByRole('button',{name:'Open activity assistant'}).click();
+ await expect(frame.locator('header strong')).toHaveText('Adventure Guide');
+ await expect(frame.getByText('Welcome to our fictional club!',{exact:true})).toBeVisible();
+ await expect(frame.locator('header')).toHaveCSS('background-color','rgb(37, 99, 235)');
+ await expect(frame.locator('#private-controls')).toBeHidden();
+ await expect(page.getByLabel('Installation code')).toHaveValue(/data-name="Adventure Guide"/);
+ await frame.getByRole('button',{name:'Soccer for my 8-year-old'}).click();
+ await expect(frame.getByText('Soccer Beginners',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Reset defaults'}).click();
+ await expect(page.getByLabel('Assistant name')).toHaveValue('Activity assistant');
+});
