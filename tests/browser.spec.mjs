@@ -49,3 +49,14 @@ test('V2.1 mobile geometry, preferences and opt-in developer trace',async({page}
  await frame.getByRole('button',{name:'Open activity assistant'}).click();
  await expect(frame.locator('#developer')).toBeVisible();
 });
+
+test('public widget never exposes private controls or sends bearer header',async({page})=>{
+ await page.goto(base+'/sports.html');
+ const frame=page.frameLocator('iframe[title="Activity discovery assistant"]');
+ await frame.getByRole('button',{name:'Open activity assistant'}).click();
+ await expect(frame.locator('#private-controls')).toBeHidden();
+ const pending=page.waitForRequest(r=>r.url().endsWith('/api/demo/brightkids/chat'));
+ await frame.getByRole('button',{name:'Soccer for my 8-year-old'}).click();
+ expect((await pending).headers().authorization).toBeUndefined();
+ await expect(frame.getByText('Why it matches')).toBeVisible();
+});
