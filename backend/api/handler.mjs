@@ -1,3 +1,4 @@
+import {simulateRegistration} from '../tools/registration.mjs';
 import {validateContext} from '../agent/context.mjs';
 import {MockProgramService} from '../tools/program-service.mjs';
 import {discover} from '../agent/discovery.mjs';
@@ -15,11 +16,12 @@ export function createHandler(catalog) {
   const path=new URL(request.url).pathname;
   if(request.method==='GET'&&path==='/health')return json({status:'ok',synthetic:true});
   if(request.method==='GET'&&path==='/favicon.ico')return new Response(null,{status:204});
-  const match=path.match(/^\/api\/demo\/(brightkids|future-minds)\/chat$/);
+  const match=path.match(/^\/api\/demo\/(brightkids|future-minds)\/(chat|registration)$/);
   if(!match)return json({error:'Not found'},404);
   if(request.method!=='POST')return json({error:'Method not allowed'},405);
   if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type')??''))return json({error:'JSON required'},415);
   let body;try{body=await readBody(request);}catch{return json({error:'Invalid or oversized body'},400);}
+  if(match[2]==='registration'){const result=await simulateRegistration(new MockProgramService(catalog,match[1]),body);return json(result.data??{error:result.error},result.status);}
   if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!['message','context','reset'].includes(k))||typeof body.message!=='string'||!body.message.trim()||body.message.length>500)return json({error:'Invalid message'},400);
   let context;try{if(body.reset!==undefined&&typeof body.reset!=='boolean')throw new Error('Invalid reset');context=validateContext(body.context===undefined?{}:body.context);if(body.reset)context={};}catch{return json({error:'Invalid context'},400);}
   // Public fictional catalogs only. Real inference is disabled unless a server-side
