@@ -10,33 +10,40 @@ $('developer').hidden=new URLSearchParams(location.search).get('debug')!=='1';
 let context={},busy=false,epoch=0,registration=null;
 const privateHost='activity-registration-agent-ai-test.rozbehb73.workers.dev';
 const privateView=location.protocol==='https:'&&location.hostname===privateHost&&window.top===window;
-let liveKey='';
+let liveKey='',liveExpires=0,liveTimer;
+function lockAI(){
+ liveKey='';liveExpires=0;clearTimeout(liveTimer);
+ $('private-secret').value='';$('private-status').textContent='Locked. Mock mode.';
+ $('mode').textContent='DEMO · Mock mode · Synthetic data only';
+}
+function currentKey(){if(liveKey&&Date.now()>=liveExpires)lockAI();return liveKey;}
+
 const controls=$('private-controls');
 if(privateView){
  controls.hidden=false;
  $('private-unlock').onclick=()=>{
   const value=$('private-secret').value;$('private-secret').value='';
   if(value.length<32||value.length>256){$('private-status').textContent='Enter your test Worker secret.';return;}
-  liveKey=value;$('private-status').textContent='Live AI requested; server authorization and budget apply.';
+  lockAI();liveKey=value;liveExpires=Date.now()+600000;liveTimer=setTimeout(()=>{reset();},600000);$('private-status').textContent='Live AI requested; server authorization and budget apply.';
  };
  $('private-lock').onclick=()=>{reset();$('private-status').textContent='Locked. Mock mode.';};
- window.addEventListener('pagehide',()=>{liveKey='';$('private-secret').value='';});
+ window.addEventListener('pagehide',()=>{reset();});
 }
 
 function preferences(){const el=$('preferences');const values=[context.age===undefined?'':`Age ${context.age}`,context.activity,context.day,context.maxPriceMinor===undefined?'':'Up to '+new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(context.maxPriceMinor/100),context.level].filter(Boolean);el.replaceChildren(...values.map(v=>node('span',v)));el.hidden=!values.length;}
 function node(tag,text,className){const el=document.createElement(tag);el.textContent=text;if(className)el.className=className;return el;}
 function append(text,user=false){$('messages').append(node('div',text,'bubble'+(user?' user':'')));$('messages').scrollTop=$('messages').scrollHeight;}
-function toggle(open){if(!open&&privateView){liveKey='';$('private-secret').value='';$('private-status').textContent='Locked. Mock mode.';}$('panel').hidden=!open;$('launch').hidden=open;$('launch').setAttribute('aria-expanded',String(open));if(parent!==window)parent.postMessage({type:'activity-widget:resize',open},'*');(open?$('message'):$('launch')).focus();}
+function toggle(open){if(!open&&privateView)reset();$('panel').hidden=!open;$('launch').hidden=open;$('launch').setAttribute('aria-expanded',String(open));if(parent!==window)parent.postMessage({type:'activity-widget:resize',open},'*');(open?$('message'):$('launch')).focus();}
 $('launch').onclick=()=>toggle(true);$('close').onclick=()=>toggle(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('panel').hidden)toggle(false);});
-function reset(){liveKey='';$('private-secret').value='';$('private-status').textContent='Locked. Mock mode.';$('mode').textContent='DEMO · Mock mode · Synthetic data only';epoch++;registration=null;context={};preferences();busy=false;$('send').disabled=false;$('message').value='';$('messages').replaceChildren();$('trace').textContent='No tool called yet.';append(config.welcome||(academy?'Hi! Let’s find a learning adventure. What is your fictional child’s age, and what do they enjoy?':'Hi! Let’s find a great activity. What is your fictional child’s age, and what do they enjoy?'));}
+function reset(){lockAI();epoch++;registration=null;context={};preferences();busy=false;$('send').disabled=false;$('message').value='';$('messages').replaceChildren();$('trace').textContent='No tool called yet.';append(config.welcome||(academy?'Hi! Let’s find a learning adventure. What is your fictional child’s age, and what do they enjoy?':'Hi! Let’s find a great activity. What is your fictional child’s age, and what do they enjoy?'));}
 $('reset').onclick=reset;
 async function send(message){
  if(busy||!message.trim()||message.length>500)return;
- busy=true;const turn=epoch;$('send').disabled=true;$('message').value='';append(message,true);
+ const key=privateView?currentKey():'';busy=true;const turn=epoch;$('send').disabled=true;$('message').value='';append(message,true);
  const loading=node('div','Searching…','bubble');$('messages').append(loading);
  try{
- const response=await fetch('/api/demo/'+club+'/chat',{method:'POST',headers:{'Content-Type':'application/json',...(privateView&&liveKey?{'Authorization':'Bearer '+liveKey}:{})},credentials:'omit',cache:'no-store',redirect:'error',body:JSON.stringify({message,context}),signal:AbortSignal.timeout(15000)});
+ const response=await fetch('/api/demo/'+club+'/chat',{method:'POST',headers:{'Content-Type':'application/json',...(key?{'Authorization':'Bearer '+key}:{})},credentials:'omit',cache:'no-store',redirect:'error',body:JSON.stringify({message,context}),signal:AbortSignal.timeout(15000)});
  if(!response.ok)throw Error('Request failed');const data=await response.json();if(turn!==epoch)return;
  if(privateView&&liveKey)$('private-status').textContent=data.mode==='ai'?'Live AI response received.':data.fallback?'AI failed; mock fallback used.':'Live AI not authorized or disabled; mock response.';context=data.context??{};preferences();loading.remove();append(data.message);if(data.trace?.tool==='search_programs'&&data.programs?.length===0){const options=node('div','','alternatives');for(const option of data.suggestions??[]){const b=node('button',option.label+' ('+option.count+')');b.type='button';b.onclick=()=>send(option.message);options.append(b);}if(options.childElementCount)$('messages').append(options);else append('Try changing one or more preferences.');}
  $('mode').textContent='DEMO · '+(data.mode==='ai'?'AI-assisted':'Mock mode')+' · Synthetic data only';
