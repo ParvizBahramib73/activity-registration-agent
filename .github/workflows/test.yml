@@ -1,0 +1,18 @@
+name: Catalog and discovery tests
+on:
+  pull_request:
+  push:
+    branches: [master, feat/catalog-foundation]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: node --version
+      - run: node --test tests/*.test.mjs
