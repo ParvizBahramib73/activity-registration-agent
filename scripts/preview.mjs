@@ -4,6 +4,7 @@ import {createHandler} from '../backend/api/handler.mjs';
 const catalog=JSON.parse(await readFile(new URL('../data/catalog.json',import.meta.url),'utf8'));
 const handle=createHandler(catalog);
 const assets=new Map([['/','index.html'],['/index.html','index.html'],['/sports.html','sports.html'],['/academy.html','academy.html'],['/site.css','site.css'],['/widget/loader.js','widget/loader.js'],['/widget/frame.html','widget/frame.html'],['/widget/widget.css','widget/widget.css'],['/widget/widget.mjs','widget/widget.mjs']]);
+for(const file of ['studio.html','studio.css','studio.mjs','widget/config.mjs','ai-console.html','ai-console.css','ai-console.mjs'])assets.set('/'+file,file);
 const types={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',mjs:'text/javascript; charset=utf-8'};
 const server=createServer(async(req,res)=>{
  try{
