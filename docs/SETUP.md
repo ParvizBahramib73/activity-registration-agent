@@ -1,0 +1,30 @@
+# Setup history and operational notes
+
+Date: 2026-12-12. Evidence: owner-provided setup messages, sanitized Cloudflare exception and successful response JSON; repository metadata checked through GitHub. No independent deployment or billing verification was performed.
+
+## Completed steps
+1. Owner chose a free-only prototype and created a Cloudflare account.
+2. Owner created Worker named activity-registration-agent using a starter AI example, and supplied its workers.dev URL. Account identifier and personal subdomain omitted from public docs; obtain current URL from owner/dashboard.
+3. Initial request produced Error 1101 (Worker threw exception). Owner opened Worker Observability logs.
+4. Logs showed AiError 5028: @cf/meta/llama-3-8b-instruct deprecated on 2026-05-30. Stack pointed to Ai.run in worker.js. A favicon GET also invoked inference.
+5. Owner replaced the model identifier with @cf/openai/gpt-oss-20b in the starter Worker and deployed. Subsequent user-provided JSON showed successful inference.
+6. Owner created public GitHub repository ParvizBahramib73/activity-registration-agent. GitHub metadata showed size 0, default branch master, push/admin permission. Owner explicitly accepted public visibility.
+
+## Smoke test observations
+- Prompt completion: "Tell me a joke about Cloudflare"; 7 input + 256 output tokens, finish_reason length, repetitive output, 7.1091 neurons.
+- Chat completion: system helpful assistant, user "Who won the world series in 2020?"; 83 input + 150 output tokens, finish_reason stop, correct Los Angeles Dodgers response, 5.6000 neurons.
+- Combined 496 tokens, approximately 12.71 neurons. Actual invoice/billing not inspected.
+- Raw template exposed provider metadata and reasoning fields; production/demo API must only return approved user-facing content.
+- Function calling, tenant enforcement, custom routes and registration have NOT RUN; no application code yet.
+
+## Reproduce / troubleshoot
+In Cloudflare dashboard select Workers & Pages -> activity-registration-agent -> code editor/Bindings/Observability (labels may change). Inspect current deployment and AI binding; do not assume binding name until checked. Starter inference worked after the model replacement. For 1101 inspect exception details before changes; for 5028 consult current catalog and choose an eligible active model, test chat and tool compatibility, and document change. Avoid repeated calls to the old template: GET / and favicon may spend free quota. First custom Worker should return health/static responses without inference and only accept bounded validated chat POSTs; handle provider failure without raw errors. Use Workers AI binding instead of exposing API keys. Never enable paid plans without approval. Before public demo add abuse prevention and an inference kill switch.
+
+## References for implementation (verify current versions)
+- https://developers.cloudflare.com/workers-ai/models/
+- https://developers.cloudflare.com/workers-ai/models/gpt-oss-20b/
+- https://developers.cloudflare.com/workers-ai/platform/pricing/
+- https://developers.cloudflare.com/workers/
+- https://docs.github.com/en/pages
+
+No local dependencies, Wrangler config, deploy credentials or CI workflow exist at the initial baseline. Do not invent commands or store tokens in this repository. Record exact verified setup commands once implemented.
