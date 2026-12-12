@@ -28,3 +28,6 @@ In Cloudflare dashboard select Workers & Pages -> activity-registration-agent ->
 - https://docs.github.com/en/pages
 
 No local dependencies, Wrangler config, deploy credentials or CI workflow exist at the initial baseline. Do not invent commands or store tokens in this repository. Record exact verified setup commands once implemented.
+
+## Phase 1 update (2026-12-12)
+Synthetic catalog and read-only tenant-scoped adapter implemented; six Node test cases authored, runtime NOT RUN. See [catalog contract](CATALOG_CONTRACT.md). Code commit: a4fcbfa888a5d787f113a5f65d7ac6d8fbc79983. No deployment or live API changes. Next: bounded Worker routes and model adapter.
