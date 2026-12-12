@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {reserve,authorizeInference,InferenceBudget} from '../backend/security/budget.mjs';
+test('five reservations per global minute; sixth rejected',()=>{
+ let state;for(let i=0;i<5;i++){state=reserve(state,0);assert.ok(state);}
+ assert.equal(reserve(state,0),null);assert.equal(reserve(state,60000).daily,6);
+});
+test('daily cap and UTC reset',()=>{
+ let state;for(let i=0;i<100;i++)state=reserve(state,Math.floor(i/5)*60000);
+ assert.equal(reserve(state,1200000),null);assert.equal(reserve(state,86400000).daily,1);
+});
+test('missing or wrong secret never reserves',async()=>{
+ let calls=0;const env={DEMO_AI_SECRET:'x'.repeat(32),INFERENCE_BUDGET:{idFromName(){calls++;}}};
+ assert.equal(await authorizeInference(new Request('https://demo.example'),env),false);assert.equal(calls,0);
+});
+test('reservation failures fail closed',async()=>{
+ const secret='x'.repeat(32);const request=new Request('https://demo.example',{headers:{Authorization:'Bearer '+secret}});
+ for(const status of [204,429,500]){const env={DEMO_AI_SECRET:secret,INFERENCE_BUDGET:{idFromName:()=>1,get:()=>({fetch:async()=>new Response(null,{status})})}};assert.equal(await authorizeInference(request,env),status===204);}
+ assert.equal(await authorizeInference(request,{DEMO_AI_SECRET:secret,INFERENCE_BUDGET:{idFromName(){throw Error('offline');}}}),false);
+});
+test('durable object stores counter across instances using transaction contract',async()=>{
+ let state;const storage={transaction:async fn=>fn({get:async()=>state,put:async(k,v)=>{state=v;}})};
+ const req=()=>new Request('https://budget.internal/reserve',{method:'POST'});
+ assert.equal((await new InferenceBudget({storage}).fetch(req())).status,204);
+ assert.equal((await new InferenceBudget({storage}).fetch(req())).status,204);
+ assert.equal(state.daily,2);
+});
