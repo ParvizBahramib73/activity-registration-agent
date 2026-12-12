@@ -79,3 +79,16 @@ test('configuration studio customizes the actual widget and emits safe embed cod
  await page.getByRole('button',{name:'Reset defaults'}).click();
  await expect(page.getByLabel('Assistant name')).toHaveValue('Activity assistant');
 });
+
+test('executive demo landing provides mobile navigation and explicit simulation disclosure',async({page})=>{
+ await page.setViewportSize({width:375,height:667});
+ await page.goto(base+'/');
+ await expect(page.getByRole('heading',{name:'Find their next adventure.'})).toBeVisible();
+ await expect(page.getByText('Fictional data. Public demo uses Mock mode.',{exact:false})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+ await page.getByRole('link',{name:'Open sports club'}).click();
+ await expect(page).toHaveURL(/sports\.html/);
+ await page.goto(base+'/');
+ await page.getByRole('link',{name:'Open Widget Studio'}).click();
+ await expect(page.getByRole('heading',{name:'Widget settings'})).toBeVisible();
+});
