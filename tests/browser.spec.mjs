@@ -92,3 +92,60 @@ test('executive demo landing provides mobile navigation and explicit simulation 
  await page.getByRole('link',{name:'Open Widget Studio'}).click();
  await expect(page.getByRole('heading',{name:'Widget settings'})).toBeVisible();
 });
+
+test('V3.1 mobile age correction cancels old registration and undo restores preferences',async({page})=>{
+ await page.setViewportSize({width:375,height:667});
+ await page.goto(base+'/sports.html');
+ const frame=page.frameLocator('iframe[title="Activity discovery assistant"]');
+ await frame.getByRole('button',{name:'Open activity assistant'}).click();
+ await frame.getByRole('textbox',{name:'Your message'}).fill('Soccer for my 8-year-old on Saturday under $150');
+ await frame.getByRole('button',{name:'Send',exact:true}).click();
+ await expect(frame.getByText('Soccer Beginners',{exact:true})).toBeVisible();
+ await frame.getByRole('button',{name:'Register (demo)',exact:true}).click();
+ await expect(frame.getByText('Demo sign-in',{exact:true})).toBeVisible();
+ await frame.getByRole('button',{name:'Edit age',exact:true}).click();
+ await frame.getByLabel('Change age',{exact:true}).selectOption('11');
+ await frame.locator('#preferences').getByRole('button',{name:'Cancel',exact:true}).click();
+ await expect(frame.locator('#preferences')).toContainText('Age 8');
+ await expect(frame.getByText('Demo sign-in',{exact:true})).toBeVisible();
+ await frame.getByRole('button',{name:'Edit age',exact:true}).click();
+ await frame.getByLabel('Change age',{exact:true}).selectOption('11');
+ const req=page.waitForRequest(r=>r.url().endsWith('/api/demo/brightkids/preferences'));
+ await frame.getByRole('button',{name:'Update',exact:true}).click();
+ const edit=await req;
+ expect(edit.headers().authorization).toBeUndefined();
+ expect(edit.postDataJSON()).toEqual({context:{age:11,activity:'soccer',day:'Saturday',maxPriceMinor:15000}});
+ await expect(frame.locator('#preferences')).toContainText('Age 11');
+ await expect(frame.locator('#preferences')).toContainText('Saturday');
+ await expect(frame.locator('#preferences')).toContainText('150');
+ await expect(frame.getByText('Demo sign-in',{exact:true})).toHaveCount(0);
+ await expect(frame.getByRole('button',{name:'Previous match',exact:true}).first()).toBeDisabled();
+ await frame.getByRole('button',{name:'Undo last change',exact:true}).click();
+ await expect(frame.locator('#preferences')).toContainText('Age 8');
+ await expect(frame.getByRole('button',{name:'Register (demo)',exact:true})).toBeEnabled();
+ await expect(frame.getByRole('button',{name:'Undo last change',exact:true})).toHaveCount(0);
+});
+
+test('V3.1 natural age correction, optional filter removal and reset',async({page})=>{
+ await page.goto(base+'/sports.html');
+ const frame=page.frameLocator('iframe[title="Activity discovery assistant"]');
+ await frame.getByRole('button',{name:'Open activity assistant'}).click();
+ const send=async message=>{
+  await frame.getByRole('textbox',{name:'Your message'}).fill(message);
+  await frame.getByRole('button',{name:'Send',exact:true}).click();
+ };
+ await send('Soccer for my 8-year-old on Saturday under $150');
+ await expect(frame.getByText('Soccer Beginners',{exact:true})).toBeVisible();
+ await send("Sorry, he's actually 11.");
+ await expect(frame.getByText(/age updated from 8 to 11/)).toBeVisible();
+ await expect(frame.locator('#preferences')).toContainText('Age 11');
+ await frame.getByRole('button',{name:'Edit day',exact:true}).click();
+ await frame.getByLabel('Change day',{exact:true}).selectOption('');
+ await frame.getByRole('button',{name:'Update',exact:true}).click();
+ await expect(frame.locator('#preferences')).toContainText('Any day');
+ await expect(frame.locator('#preferences')).toContainText('Age 11');
+ await expect(frame.getByText('Soccer Skills',{exact:true})).toBeVisible();
+ await frame.getByRole('button',{name:'New conversation'}).click();
+ await expect(frame.locator('#preferences')).toBeHidden();
+ await expect(frame.getByText('Soccer Skills',{exact:true})).toHaveCount(0);
+});
