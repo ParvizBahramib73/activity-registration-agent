@@ -14,7 +14,7 @@ test('missing or wrong secret never reserves',async()=>{
  assert.equal(await authorizeInference(new Request('https://demo.example'),env),false);assert.equal(calls,0);
 });
 test('reservation failures fail closed',async()=>{
- const secret='x'.repeat(32);const request=new Request('https://demo.example',{headers:{Authorization:'Bearer '+secret}});
+ const secret='x'.repeat(32);const request=new Request('https://demo.example/api/demo/brightkids/chat',{method:'POST',headers:{Authorization:'Bearer '+secret}});
  for(const status of [204,429,500]){const env={DEMO_AI_SECRET:secret,INFERENCE_BUDGET:{idFromName:()=>1,get:()=>({fetch:async()=>new Response(null,{status})})}};assert.equal(await authorizeInference(request,env),status===204);}
  assert.equal(await authorizeInference(request,{DEMO_AI_SECRET:secret,INFERENCE_BUDGET:{idFromName(){throw Error('offline');}}}),false);
 });
@@ -24,4 +24,19 @@ test('durable object stores counter across instances using transaction contract'
  assert.equal((await new InferenceBudget({storage}).fetch(req())).status,204);
  assert.equal((await new InferenceBudget({storage}).fetch(req())).status,204);
  assert.equal(state.daily,2);
+});
+
+test('invalid route, method or browser origin cannot reserve inference',async()=>{
+ const secret='x'.repeat(32);let calls=0;
+ const env={DEMO_AI_SECRET:secret,INFERENCE_BUDGET:{idFromName:()=>1,get:()=>({fetch:async()=>{calls++;return new Response(null,{status:204});}})}};
+ const auth={Authorization:'Bearer '+secret};
+ for(const request of [
+ new Request('https://demo.example/api/demo/brightkids/chat',{headers:auth}),
+ new Request('https://demo.example/api/demo/brightkids/registration',{method:'POST',headers:auth}),
+ new Request('https://demo.example/api/demo/brightkids/chat',{method:'POST',headers:{...auth,Origin:'https://other.example'}}),
+ new Request('https://demo.example/api/demo/brightkids/chat',{method:'POST',headers:{...auth,'Sec-Fetch-Site':'cross-site'}})
+ ])assert.equal(await authorizeInference(request,env),false);
+ assert.equal(calls,0);
+ assert.equal(await authorizeInference(new Request('https://demo.example/api/demo/brightkids/chat',{method:'POST',headers:{...auth,Origin:'https://demo.example'}}),env),true);
+ assert.equal(calls,1);
 });
