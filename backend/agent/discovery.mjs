@@ -3,7 +3,7 @@ const categories=['soccer','swimming','basketball','gymnastics','tennis','runnin
 const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 export const searchTool={type:'function',function:{name:'search_programs',description:'Find available synthetic courses. Extract only explicit constraints, including age. Use exact category and convert dollars to cents.',parameters:{type:'object',additionalProperties:false,properties:{activity:{type:'string',enum:categories},age:{type:'integer',minimum:0,maximum:18},day:{type:'string',enum:days},maxPriceMinor:{type:'integer',minimum:0},level:{type:'string',enum:['beginner','intermediate','all']},replyStyle:{type:'string',enum:['warm','concise','guiding'],description:'Optional conversational style only; never a search filter.'}},required:['age']}}};
 export function mockFilters(message) {
- const correction=message.match(/\b(?:he|she|my child|my son|my daughter)(?:['’]s| is)\s+(?:actually\s+)?(\d{1,2})(?![\d.])\b/i)??message.match(/^\s*(?:sorry[,.]?\s*)?(?:actually|correction:?)\s+(\d{1,2})\s*(?:years? old)?[.!]?\s*$/i);
+ const correction=message.match(/\b(?:he|she|my child|my son|my daughter)(?:['’]s| is)\s+(?:actually\s+)?(\d{1,2})(?!\d|\.\d)\b/i)??message.match(/^\s*(?:sorry[,.]?\s*)?(?:actually|correction:?)\s+(\d{1,2})\s*(?:years? old)?[.!]?\s*$/i);
  const age=message.match(/\b(\d{1,2})\s*(?:-\s*year\s*-\s*old|years?\s*old|yo\b)/i);
  const words=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen'];
  const written=message.match(/\b(?:child|son|daughter)\s+is\s+([a-z]+)\b/i)??message.match(/\b([a-z]+)\s+years?\s+old\b/i);
