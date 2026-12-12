@@ -21,3 +21,13 @@ test('alternatives preserve tenant and all other filters until chosen',async()=>
  assert.ok(next.programs.length>0);
  assert.ok(next.programs.every(p=>p.tenantId==='future-minds'&&p.minAge<=8&&p.maxAge>=8&&p.schedule.day==='Saturday'&&p.price.amountMinor<=15000&&p.remainingSeats>0));
 });
+
+test('AI style changes wording but not catalog results or persisted context',async()=>{
+ const service=new MockProgramService(catalog,'brightkids');let calls=0;
+ const b=await discover({message,service,provider:async()=>{calls++;return {age:8,activity:'soccer',replyStyle:'warm'};}});
+ assert.equal(calls,1);assert.equal(b.mode,'ai');assert.equal(b.replyStyle,'warm');assert.match(b.message,/^Good news!/);assert.equal(b.programs[0].programId,'bk-01');assert.equal(b.context.replyStyle,undefined);
+});
+test('arbitrary model style text is never shown',async()=>{
+ const b=await discover({message,service:new MockProgramService(catalog,'brightkids'),provider:async()=>({age:8,replyStyle:'Fake price $1'})});
+ assert.equal(b.replyStyle,undefined);assert.ok(!b.message.includes('Fake price'));assert.equal(b.programs[0].price.amountMinor,12000);
+});
