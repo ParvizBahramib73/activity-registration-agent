@@ -1,0 +1,12 @@
+name = "activity-registration-agent-demo"
+main = "backend/worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+ENABLE_AI = "false"
+
+[assets]
+directory = "./apps/demo"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/health", "/favicon.ico"]
