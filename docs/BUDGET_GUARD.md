@@ -1,0 +1,7 @@
+# Phase 3: private inference guard
+
+2026-12-12. Proposed operational caps implemented: 100 attempted model calls per UTC day and 5 per minute globally (not per user). One SQLite-backed Durable Object, stable name global-v1, atomically reserves before inference. Failed provider calls still consume a reservation; guard/storage failures deny inference. No IP or personal data stored. These are request caps, not a measured neuron budget or guarantee of account-wide costs. Other Workers share account quota.
+
+Real AI remains off by default. Private smoke test only: ENABLE_AI=true, AI binding, budget binding and a separately configured random secret of at least 32 characters. Never put secret in repository, URL, frontend, screenshots or chat. Public demo uses mock mode until separate public access/abuse controls are implemented. Wrangler configuration intentionally disables workers.dev by default; deployment target and existing migration state must be reviewed before deployment. No deployment authorized or performed. Existing starter remains unchanged.
+
+Cloudflare references: https://developers.cloudflare.com/durable-objects/platform/pricing/ and https://developers.cloudflare.com/changelog/post/2026-07-09-restrict-new-kv-backed-namespaces/ . SQLite migration required for free plan. Exact Wrangler version, dry-run bundle, live Durable Object transaction/concurrency and tool calling still need verification. Tests use a fake storage contract, not actual Cloudflare runtime. Next: verify CI, prepare safe isolated preview, then conversation memory/widget.
