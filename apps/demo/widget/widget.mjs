@@ -1,4 +1,4 @@
-import {configFromQuery} from './config.mjs?v=2.4';
+import {configFromQuery} from './config.mjs?v=3.1';
 const $=id=>document.getElementById(id);
 const club=new URL(location.href).searchParams.get('club');
 if(!['brightkids','future-minds'].includes(club))throw Error('Unknown fictional club');
