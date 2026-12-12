@@ -2,7 +2,16 @@
 
 Independent, unofficial proof of concept for an embeddable AI assistant that helps parents discover children's activities and navigate a simulated registration flow.
 
-**Status (2026-12-12): infrastructure smoke test passed; catalog, discovery API, widget and simulated registration implemented; release pending.** Budget target: USD 0. Public repository approved by owner. All demo catalog and account data must be synthetic.
+**Status (2026-12-12): V3 executive demo implemented; automated CI passed for f71acf5; hosted V3 and private widget smoke pending.** Budget target: USD 0. Public repository approved by owner. All demo catalog and account data must be synthetic.
+
+## Demo and release readiness
+- [Public mock demo](https://activity-registration-agent-demo.rozbehb73.workers.dev/)
+- [Widget configuration studio](https://activity-registration-agent-demo.rozbehb73.workers.dev/studio.html)
+- [Presentation and release runbook](docs/DEMO_RUNBOOK.md)
+- [Proposed platform integration](docs/INTEGRATION_PLAN.md)
+- [Verified V3 CI](https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49020553798)
+
+Public demo is mock-only, registration is simulated, and private AI remains disabled by default. Hosted V3 deployment and private live widget QA require owner verification. No employer integration or paid service authorized.
 
 ## Start here
 - [AGENTS.md](AGENTS.md): instructions for coding agents.
