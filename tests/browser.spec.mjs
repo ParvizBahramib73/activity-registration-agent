@@ -31,3 +31,21 @@ test('mobile academy, refinement and reset',async({page})=>{
  await frame.getByRole('button',{name:'Close assistant'}).click();
  await expect(frame.getByRole('button',{name:'Open activity assistant'})).toBeVisible();
 });
+
+test('V2.1 mobile geometry, preferences and opt-in developer trace',async({page})=>{
+ await page.setViewportSize({width:375,height:667});
+ await page.goto(base+'/sports.html');
+ const host=page.locator('iframe[title="Activity discovery assistant"]');
+ const frame=page.frameLocator('iframe[title="Activity discovery assistant"]');
+ await frame.getByRole('button',{name:'Open activity assistant'}).click();
+ await expect(host).toHaveCSS('width','359px');
+ await expect(frame.locator('#developer')).toBeHidden();
+ await frame.getByRole('button',{name:'Soccer for my 8-year-old'}).click();
+ await expect(frame.locator('#preferences')).toContainText('Age 8');
+ await expect(frame.locator('#preferences')).toContainText('soccer');
+ await frame.getByRole('button',{name:'New conversation'}).click();
+ await expect(frame.locator('#preferences')).toBeHidden();
+ await page.goto(base+'/sports.html?debug=1');
+ await frame.getByRole('button',{name:'Open activity assistant'}).click();
+ await expect(frame.locator('#developer')).toBeVisible();
+});
