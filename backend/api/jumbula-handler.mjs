@@ -36,7 +36,7 @@ function explicitAgeHint(message){
  const digitPatterns=[/\b(?:age|aged)\s*(?:is\s*)?(\d{1,2})\b/ig,/\b(\d{1,2})\s*[- ]?year[- ]old\b/ig,/\b(?:he|she|they|my child|my son|my daughter)\s+(?:is|are)\s*(\d{1,2})\b/ig,/\b(?:he|she|they)'s\s*(\d{1,2})\b/ig];
  for(const pattern of digitPatterns){for(const match of message.matchAll(pattern)){const age=Number(match[1]);if(Number.isInteger(age)&&age>=0&&age<=18)matches.push(age);}}
  const wordPattern=/\b(?:age|aged)\s*(?:is\s+)?(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\b|\b(?:he|she|they|my child|my son|my daughter)\s+(?:is|are)\s+(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\b|\b(?:he|she|they)'s\s+(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\b|\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\s*[- ]?year[- ]old\b/ig;
- for(const match of message.matchAll(wordPattern)){const word=match[1]??match[2]??match[3];if(AGE_WORDS.has(word.toLowerCase()))matches.push(AGE_WORDS.get(word.toLowerCase()));}
+ for(const match of message.matchAll(wordPattern)){const word=match[1]??match[2]??match[3]??match[4];if(AGE_WORDS.has(word.toLowerCase()))matches.push(AGE_WORDS.get(word.toLowerCase()));}
  const unique=[...new Set(matches)];
  return unique.length>1?{ambiguous:true}:{age:unique.length===1?unique[0]:undefined};
 }
