@@ -104,7 +104,7 @@ test('private recommendations route applies deterministic criteria to normalized
 test('private recommendations route rejects incomplete budget and unknown criteria before upstream calls',async()=>{
  let upstream=0;const handler=createJumbulaHandler({fetchImpl:async()=>{upstream++;return Response.json({});}});
  const e=env();
- assert.equal((await handler(request({endpoint:'recommendations',body:{criteria:{maxPrice:'100'}}}),e)).status,400);
+ assert.equal((await handler(request({endpoint:'recommendations',body:{criteria:{maxPrice:'100'}}}),e)).status,400);\n assert.equal((await handler(request({endpoint:'recommendations',body:{criteria:{activity:'Soccer'}}}),e)).status,400);
  assert.equal((await handler(request({endpoint:'recommendations',body:{criteria:{age:8,tenantKey:'other'}}}),e)).status,400);
  assert.equal(upstream,0);assert.equal(e._budgetCalls.length,0);
 });
