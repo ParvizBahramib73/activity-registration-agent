@@ -113,7 +113,7 @@ test('private recommendations route rejects incomplete budget and unknown criter
 
 test('private console inline JavaScript parses successfully',async()=>{
  const html=await readFile(new URL('../apps/demo/jumbula-console.html',import.meta.url),'utf8');
- const script=html.match(/<script>([\\s\\S]*?)<\\/script>/)?.[1];
+ const start=html.indexOf('<script>')+'<script>'.length;const end=html.indexOf('</script>',start);const script=start>8&&end>start?html.slice(start,end):null;
  assert.ok(script);assert.doesNotThrow(()=>new Script(script));
 });
 
