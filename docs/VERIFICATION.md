@@ -80,3 +80,11 @@ CONFIRMED from source: authenticated management `GET /WebConnects/{id}` requires
 UNKNOWN: candidate owner type, assignment mode/details, publication and synthetic provenance, independent Worker/headless approval. Five exact Azure DevOps wiki/work-item searches returned zero accessible matches (scoped negative result only).
 BLOCKED: candidate must not be provisioned in `JUMBULA_TENANT_MAP`; QA Worker remains disabled and public mock unchanged. Next action is a redacted, authorized QA-owner record confirming BusinessId/PartnerId/owner type, assignment/group/activity details, published status, synthetic provenance, plus explicit approval for independent private Worker reads.
 No API calls, SQL, widget mutations, registrations, payments, deployments or credentials were used.
+
+## Razi management DTO access investigation (2026-12-14)
+SOURCE: user-provided `RAZI_WEBConnect_MANAGEMENT_DTO_READ.md`.
+CONFIRMED: no standalone read-only Dashboard page invokes/displays the management `GET /WebConnects/{id}`; identified callers are edit/create/copy flows. The GET was NOT issued. Current browser-session authorization is UNKNOWN; no 401/403 occurred. Dashboard assignment count remains plain text.
+CONFIRMED from source: management DTO contains configured `Groups`, `Activities`, `AllActivities`, `AllGroups` and widget status; it does not include persisted BusinessId/PartnerId/owner type, effective group members, activity type/publication/validity or synthetic provenance.
+CONFIRMED: a guarded Activity Details route exists; NOT TESTED because no verified activity IDs were available.
+NEXT: request from QA owner a redacted management DTO export with direct/group assignment arrays and flags; request separate authorized Activity Details evidence for each referenced activity; obtain explicit API-owner approval for independent private Worker reads. Do not call the management GET through an edit flow or bypass permission checks.
+No endpoint calls, credentials, mutations, registrations, payments or deployments.
