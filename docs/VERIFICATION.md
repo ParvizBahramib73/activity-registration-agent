@@ -118,3 +118,70 @@ The local branch is `feat/jumbula-readonly-foundation`. The reviewed worktree is
 - **Next phase.** Load one authorized QA snapshot, give the intent model only bounded validated category context and an explicitly requested intent schema, then run deterministic matching against the same in-memory snapshot. Keep inference separately gated and budgeted. Render price, availability and eligibility from mapped catalog fields and retain unknowns. Run authorization and malformed-output tests before any private pilot with real inference.
 
 No deployment, push, commit, merge, registration, payment or paid inference was performed during this review.
+
+
+## Phase B — catalog-grounded AI intent implementation (2026-12-14)
+
+IMPLEMENTED on `feat/parent-agent-phase-b`: the private QA recommendations flow now requires an unambiguous explicit age before upstream access, fetches and normalizes one QA catalog snapshot, projects at most 40 sanitized category/subcategory labels, and supplies only those labels plus validated preferences and the latest parent message to the existing schema-constrained Workers AI intent extractor. The activity tool schema is constrained to the current catalog labels. Unsupported or unclear categories return a clarification with available labels. The deterministic recommendation engine runs against the same in-memory snapshot; no second catalog read is made. Raw catalog rows/descriptions, activity/session IDs, tenant/widget identifiers and credentials are excluded from AI input. AI and QA remain disabled by default.
+
+TESTS: local execution NOT RUN in this environment. Regression tests were updated for category-hint constraints, unsupported category handling, explicit age preflight, no catalog fetch when age is missing, and same-snapshot flow. GitHub Actions verification is pending. No live inference, deployment, registration, payment or production access was performed.
+
+
+## Phase B final CI — catalog-grounded AI intent (2026-12-14)
+
+TESTED: final Phase B head `0a22dacea963318e83c30c8a0bd854a2a1adc3aa`, GitHub Actions run https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49300370621 completed successfully. Actual logs: 140/140 Node tests passed; 8/8 Chromium browser tests passed; Wrangler 4.102.0 dry-run builds passed for both preview and AI-test configurations.
+
+Coverage includes catalog-derived category hints, schema enum restriction, unsupported-category clarification, one normalized snapshot per message turn, deterministic matching against that same snapshot, explicit age preflight (including word-form and contraction forms), multi-child-age clarification, and preservation of age/context when the model cannot confidently select a catalog category. All AI and Gateway calls in CI are mocked. No live model inference, Cloudflare deployment, real registration/payment or production access occurred. QA and AI remain disabled by default.
+
+The implementation is on `feat/parent-agent-phase-b-verify`; PR #4 remains Draft. The earlier Phase B CI attempt exposed test-fixture issues, which were corrected before this final successful run.
+
+
+## Phase B age-clarification hardening — final CI (2026-12-14)
+
+TESTED: commit `8131ca3e0400b62a3d75fae64afb3931859b2d09`, GitHub Actions run https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49301939353 completed successfully. Actual logs: 142/142 Node tests passed; 8/8 Chromium browser tests passed; Wrangler 4.102.0 dry-run builds passed for preview and AI-test.
+
+Added explicit handling for unsupported ages above 18, preventing the agent from silently reusing a previously stored age when a parent corrects it to an unsupported value. Added common `my kid` phrasing and straight/typographic English contraction coverage. Missing/ambiguous/unsupported age is clarified before AI or Jumbula access. CI calls remain mocked; no live AI, Gateway or deployment.
+
+
+## Razi Club QA owner authorization update (2026-12-14)
+
+OWNER-CONFIRMED: Business-owned widget `Parviz test`; direct Activity assignment (not Group); published WebConnect; Activity visible; QA uses test data and the same code path as Master/Production on a separate host; explicit authorization for independent headless read-only QA catalog access. QA Gateway is `apigateway.greenteaplanet.com`; Production/Master is `apigateway.jumbula.com` and remains out of scope. The exact WebConnect GUID is not stored in this public repository.
+
+NOT RUN: Cloudflare private Worker provisioning, deployed Durable Object runtime verification, post-hardening live QA catalog smoke, or live Workers AI inference. `ENABLE_AI=false` and QA flags remain false in checked-in configuration. Live AI inference needs separate approval. See [private QA console runbook](JUMBULA_QA_CONSOLE.md).
+
+
+## Phase B budget-accounting refinement and Razi QA owner confirmation — final CI (2026-12-14)
+
+TESTED: commit `670b065a8a0d495de4df5c65116368d442ad76d8`, GitHub Actions run https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49304319770 completed successfully. Actual logs: 143/143 Node tests passed; 8/8 Chromium browser tests passed; Wrangler 4.102.0 dry-run builds passed for preview and AI-test.
+
+The inference quota reservation now occurs only after a successful QA catalog snapshot and only when at least one catalog category hint exists. Empty catalog responses return a clarification without calling the model or consuming inference quota. The inference reservation remains separate from the five-unit QA upstream reservation. Added regression coverage for this ordering and the empty-category path.
+
+Owner confirmed the Razi Club pilot is Business-owned, directly assigned to one Activity (not a Group), published/visible, test-data-only QA, and approved for independent headless read-only QA catalog access. The exact WebConnect GUID is intentionally excluded from the public repository. These owner confirmations do not verify Cloudflare runtime configuration or authorize Production, registration, payment or live AI inference.
+
+
+## Guarded private QA deployment helper — final CI (2026-12-14)
+
+Implemented `scripts/deploy-private-qa.ps1` and set `keep_vars = true` in `wrangler.ai-test.toml`. The script refuses to run unless the worktree is clean, the Git remote is the expected repository, the config targets exactly `activity-registration-agent-ai-test`, AI and QA remain disabled in checked-in config, and Dashboard variables are preserved. It pins Wrangler 4.102.0, displays `wrangler whoami`, requires the operator to confirm the Cloudflare account, and requires a separate exact deployment confirmation. Existing Cloudflare secrets are preserved by Wrangler deployments; no secret value is stored in Git.
+
+TESTED: commit `95a940acbc8bce71d8ce36fabafe8db0400e4b85`, GitHub Actions run https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49310807770 completed successfully. Actual logs: 145/145 Node tests passed; 8/8 Chromium tests passed; both Wrangler 4.102.0 dry-run builds passed.
+
+The script was not executed against Cloudflare. No deployment, live QA request, live AI inference, registration, payment or Production access occurred.
+
+
+## GitHub-native deploy dispatch enabled on default branch (2026-12-14)
+
+The manual deployment workflow was added to the default branch `master` via PR #5 (merge commit `f095ebfa3d70cadffbee1e4d7ef30dd3b14a48a8`). This is a workflow-only change; it does not deploy the Worker. GitHub's `workflow_dispatch` requires the workflow file to exist on the default branch before the Run workflow button is available. The workflow also exists on `feat/parent-agent-phase-b-verify` and is branch-guarded to run only against that branch. It requires only one GitHub Actions repository secret, `CLOUDFLARE_API_TOKEN`; the account ID is a non-secret constant from the Cloudflare dashboard URL. The deploy job remains manual, requires `confirm_deploy=yes`, runs all regression tests and a Wrangler dry-run, and deploys only `activity-registration-agent-ai-test` with `keep-vars`. No deployment was run.
+
+
+## Account-token deployment workflow CI correction (2026-12-14)
+
+The first PR CI run for commit `2112a6a0c78eb84d450906e91565ed868ccff0a1` failed one static test because it still expected the old direct Wrangler config command. The workflow had correctly moved to a generated private QA config that strips Dashboard-owned variables and preserves them with `keep_vars`; the test assertion was stale. Updated `tests/deployment-script.test.mjs` to assert the generated-config, token verification and pre/post QA settings checks.
+
+TESTED: commit `299f614d2124543963a65ba54b66d1930eaf05a6`, GitHub Actions run https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49339108916 completed successfully. Node: 146/146 passed; Chromium: 8/8 passed; Wrangler 4.102.0 preview and AI-test dry-run builds passed. The deployment workflow itself was not dispatched, and no Cloudflare deployment or live Jumbula request was performed.
+
+
+## Final pre-dispatch state (2026-12-14)
+
+TESTED: PR head `4b5454b4bb25dabcdd11136b8c305851c5052e2c`, GitHub Actions run https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49339592986 completed successfully. Node 146/146, Chromium 8/8, Wrangler preview and AI-test dry-runs all passed. The test code head `299f614d2124543963a65ba54b66d1930eaf05a6` was the preceding code commit; `4b5454b` adds documentation only.
+
+The latest Account API token deployment workflow is synchronized to `master` via PR #7 (merge `337d161931e0ca50b77d69d01edc3e786b3441b4`) and the Phase B branch. The master workflow uses Account token verification and the generated private QA deployment config, not `wrangler whoami`. No `workflow_dispatch` deployment has been run. Cloudflare Worker version remains unchanged; no live QA catalog smoke, live AI, registration, payment or Production access.
