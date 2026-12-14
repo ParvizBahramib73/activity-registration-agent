@@ -1,6 +1,8 @@
 // One persistent global object, one reservation per attempted inference.
 export const DAILY_LIMIT=100;
 export const MINUTE_LIMIT=5;
+export const JUMBULA_DAILY_LIMIT=200;
+export const JUMBULA_MINUTE_LIMIT=20;
 export function reserve(previous, now) {
  const day=Math.floor(now/86400000), minute=Math.floor(now/60000);
  const daily=previous?.day===day?previous.daily:0;
@@ -8,14 +10,28 @@ export function reserve(previous, now) {
  if(daily>=DAILY_LIMIT||perMinute>=MINUTE_LIMIT)return null;
  return {day,minute,daily:daily+1,perMinute:perMinute+1};
 }
+export function reserveJumbulaRead(previous,now){
+ const day=Math.floor(now/86400000),minute=Math.floor(now/60000);
+ const daily=previous?.day===day?previous.daily:0;
+ const perMinute=previous?.minute===minute?previous.perMinute:0;
+ if(daily>=JUMBULA_DAILY_LIMIT||perMinute>=JUMBULA_MINUTE_LIMIT)return null;
+ return {day,minute,daily:daily+1,perMinute:perMinute+1};
+}
 export class InferenceBudget {
  constructor(ctx){this.storage=ctx.storage;}
  async fetch(request){
-  if(request.method!=='POST'||new URL(request.url).pathname!=='/reserve')return new Response(null,{status:404});
+  const path=new URL(request.url).pathname;
+  if(request.method!=='POST'||!['/reserve','/reserve-jumbula'].includes(path))return new Response(null,{status:404});
+  let key='budget',limit=reserve;
+  if(path==='/reserve-jumbula'){
+   let body;try{body=await request.json();}catch{return new Response(null,{status:400});}
+   if(!body||typeof body.tenantKey!=='string'||!/^[a-z0-9][a-z0-9-]{0,39}$/.test(body.tenantKey))return new Response(null,{status:400});
+   key='jumbula-read-budget';limit=reserveJumbulaRead;
+  }
   const allowed=await this.storage.transaction(async tx=>{
-   const next=reserve(await tx.get('budget'),Date.now());
+   const next=limit(await tx.get(key),Date.now());
    if(!next)return false;
-   await tx.put('budget',next);return true;
+   await tx.put(key,next);return true;
   });
   return new Response(null,{status:allowed?204:429});
  }
