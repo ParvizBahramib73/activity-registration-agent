@@ -4,7 +4,13 @@ import {jumbulaIntentAI} from '../backend/providers/jumbula-intent.mjs';
 import {jumbulaSearchTool} from '../backend/agent/jumbula-discovery.mjs';
 const previous={age:8,activity:'Swimming',day:'Saturday',maxPrice:'150',currency:'USD'};
 function bindingWith(args,inspect){
- return {run:async(model,input)=>{inspect?.(model,input);return {choices:[{message:{tool_calls:[{function:{name:'search_jumbula_activities',arguments:JSON.stringify(args)}}]}}]};}};
+ return {
+  run:async(model,input)=>{
+   inspect?.(model,input);
+   const call={function:{name:'search_jumbula_activities',arguments:JSON.stringify(args)}};
+   return {choices:[{message:{tool_calls:[call]}}]};
+  }
+ };
 }
 test('Jumbula intent provider uses one strict tool and returns validated explicit criteria',async()=>{
  const provider=jumbulaIntentAI(bindingWith({age:11,activity:'Soccer',day:'Saturday',maxPrice:'125.00',currency:'USD'},(model,input)=>{
