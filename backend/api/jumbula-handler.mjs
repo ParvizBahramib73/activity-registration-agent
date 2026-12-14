@@ -80,7 +80,6 @@ export function createJumbulaHandler({fetchImpl=globalThis.fetch}={}){
     const seeded={...previous,...(ageHint.age===undefined?{}:{age:ageHint.age})};
     if(seeded.age===undefined)return json({status:'needs_input',prompt:'How old is your child?',criteria:previous});
     if(env.ENABLE_AI!=='true'||!env.AI)return json({error:'AI intent extraction is disabled'},503);
-    if(!await reserveJumbulaInference(env))return json({error:'AI inference budget unavailable or exhausted'},429);
     criteria=seeded;messageMode=true;
    }else if(match[2]==='recommendations')criteria=validateJumbulaCriteria(body.criteria??{});
    if(match[2]==='recommendations'&&criteria.age===undefined)return json({error:'Child age is required for recommendations'},400);
@@ -93,6 +92,8 @@ export function createJumbulaHandler({fetchImpl=globalThis.fetch}={}){
    const normalized=normalizeJumbulaCatalog({tenant,...snapshot,receivedAt:new Date().toISOString()});
    if(messageMode){
     const categoryHints=getCatalogCategoryHints(normalized);
+    if(categoryHints.length===0)return json({status:'needs_input',prompt:'This club has no published activity categories available in the current QA catalog. Please check back later.',availableCategories:[],criteria});
+    if(!await reserveJumbulaInference(env))return json({error:'AI inference budget unavailable or exhausted'},429);
     try{criteria=await jumbulaIntentAI(env.AI)(body.message,criteria,categoryHints);}
     catch(error){
      if(error?.code==='no_tool_call'||error?.code==='unsupported_category'){

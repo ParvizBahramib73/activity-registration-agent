@@ -153,11 +153,26 @@ test('AI model cannot inject tenant or registration data into search criteria',a
  assert.equal(response.status,422);assert.equal(upstream,5);
 });
 
-test('AI inference budget exhaustion stops intent extraction before model or catalog calls',async()=>{
- let aiCalls=0,upstream=0;const handler=createJumbulaHandler({fetchImpl:async()=>{upstream++;return Response.json({});}});
- const b=budget(429);const e=env({ENABLE_AI:'true',AI:{run:async()=>{aiCalls++;return {}; }},INFERENCE_BUDGET:b.binding,_budgetCalls:b.calls});
+test('AI inference budget is reserved only after one successful catalog snapshot',async()=>{
+ let aiCalls=0,upstream=0;const calls=[];
+ const handler=createJumbulaHandler({fetchImpl:async url=>{upstream++;return Response.json(payload(url));}});
+ const binding={idFromName:name=>name,get:name=>({fetch:async(url,init)=>{calls.push({name,url,init});return new Response(null,{status:name==='global-v1'?429:204});}})};
+ const e=env({ENABLE_AI:'true',AI:{run:async()=>{aiCalls++;return {}; }},INFERENCE_BUDGET:binding});
  const response=await handler(request({endpoint:'recommendations',body:{message:'My child is 8.'}}),e);
- assert.equal(response.status,429);assert.equal(aiCalls,0);assert.equal(upstream,0);
+ assert.equal(response.status,429);assert.equal(aiCalls,0);assert.equal(upstream,5);
+ assert.deepEqual(calls.map(x=>x.name),['jumbula-read:qa-business:demo-club','global-v1']);
+});
+
+test('empty QA catalog categories ask for clarification without spending AI inference',async()=>{
+ let aiCalls=0;const handler=createJumbulaHandler({fetchImpl:async url=>{
+  const value=payload(url);
+  if(url.endsWith('/GetWebConnectActivities'))return Response.json({...value,data:{...value.data,result:[{...value.data.result[0],category:[]}]}});
+  return Response.json(value);
+ }});
+ const b=budget();const e=env({ENABLE_AI:'true',AI:{run:async()=>{aiCalls++;return {}; }},INFERENCE_BUDGET:b.binding,_budgetCalls:b.calls});
+ const response=await handler(request({endpoint:'recommendations',body:{message:'My child is 8 and wants swimming.'}}),e);const body=await response.json();
+ assert.equal(response.status,200);assert.equal(body.status,'needs_input');assert.deepEqual(body.availableCategories,[]);
+ assert.equal(aiCalls,0);assert.equal(b.calls.length,1);assert.equal(b.calls[0].url,'https://budget.internal/reserve-jumbula');
 });
 
 
