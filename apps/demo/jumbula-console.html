@@ -45,6 +45,13 @@
   event.preventDefault();result.textContent='';result.classList.add('hidden');status.textContent='';
   let filter;try{filter=JSON.parse(document.getElementById('filter').value);}catch{status.textContent='Filter must be valid JSON.';return;}
   const secret=token.value;const tenant=document.getElementById('tenant').value;
+  const body={filter};
+  if(mode.value==='recommendations'){
+   const age=document.getElementById('age').value,activity=document.getElementById('activity').value.trim(),day=document.getElementById('day').value,maxPrice=document.getElementById('maxPrice').value.trim(),currency=document.getElementById('currency').value.trim().toUpperCase();
+   const criteria={};if(age!=='')criteria.age=Number(age);if(activity)criteria.activity=activity;if(day)criteria.day=day;if(maxPrice!=='')criteria.maxPrice=maxPrice;if(currency)criteria.currency=currency;
+   if((maxPrice==='')!==(currency==='')){status.textContent='Enter both budget amount and currency, or leave both empty.';return;}
+   body.criteria=criteria;
+  }
   if(secret.length<40){status.textContent='Console token must be at least 40 characters.';return;}
   button.disabled=true;status.textContent='Requesting QA catalog…';
   try{
