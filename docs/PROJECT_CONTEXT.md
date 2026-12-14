@@ -71,3 +71,8 @@ Phase A is implemented on `feat/jumbula-readonly-foundation` (PR #2, Draft): pri
 Phase B is implemented on `feat/parent-agent-phase-b-verify` (PR #4, Draft): explicit/ambiguous age clarification, one normalized snapshot per valid parent turn, bounded sanitized catalog category hints, schema-constrained Workers AI intent extraction and deterministic matching against that same snapshot. Final CI run 49300370621 passed 140/140 Node tests, 8/8 Chromium tests and both Wrangler dry-run builds. All CI Gateway/AI calls are mocked.
 
 No Worker deployment, live Workers AI inference, Durable Object runtime verification, registration, checkout or payment has been performed for these phases. `ENABLE_AI`, `JUMBULA_QA_ENABLED`, `JUMBULA_CONSOLE_VISIBLE` remain false in checked-in `wrangler.ai-test.toml`; the tenant map is empty. The Razi test widget must not be provisioned until owner type, assignments, publication/synthetic provenance and explicit API-owner approval are verified. Phase B is not connected to the public parent widget. Keep both PRs Draft pending the approvals and runtime checks in `docs/JUMBULA_QA_CONSOLE.md`.
+
+
+## Phase B final age-safety regression (2026-12-14)
+
+Added fail-closed handling for explicit ages outside the supported 0–18 range so the agent never falls back to a stale previous age. Expanded explicit-age parsing for common `my kid` phrasing and typographic contractions. Final CI run 49301939353 passed 142/142 Node tests, 8/8 Chromium tests and both Wrangler dry-run builds. Commit: `8131ca3e0400b62a3d75fae64afb3931859b2d09`. No live inference or deployment.

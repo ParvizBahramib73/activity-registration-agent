@@ -80,3 +80,8 @@ Next step: QA owner supplies a redacted management DTO export and a separate aut
 Catalog-grounded AI intent is implemented and CI-verified. For a valid parent message, the Worker first obtains and normalizes one QA snapshot, derives up to 40 sanitized category labels, then calls Workers AI with only those labels, the latest parent message and validated preference context. The tool schema restricts activity selection to current catalog labels. Deterministic matching uses the same snapshot. Missing/ambiguous age is clarified before AI or Jumbula calls. Unsupported categories return a clarification and preserve validated context.
 
 This does **not** authorize a live model call or a Worker deployment. AI and QA flags remain false in checked-in configuration. The Razi candidate remains blocked: Business-vs-Partner ownership, effective assignments, activity publication/synthetic provenance and API-owner approval are still unknown. Do not add it to the tenant map or call the Gateway until the QA owner supplies the required evidence and approval.
+
+
+## Age clarification guard
+
+Natural-language intent preview requires an explicit child age from 0 through 18. Missing age, multiple different ages, or an explicit age outside this range returns a clarification before the model or Jumbula catalog is called. This prevents an invalid correction from silently reusing a previously stored age. English numeric and common word-form phrasing are covered by regression tests; this is not yet a multilingual/Persian numeral parser.

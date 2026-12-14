@@ -134,3 +134,10 @@ TESTED: final Phase B head `0a22dacea963318e83c30c8a0bd854a2a1adc3aa`, GitHub Ac
 Coverage includes catalog-derived category hints, schema enum restriction, unsupported-category clarification, one normalized snapshot per message turn, deterministic matching against that same snapshot, explicit age preflight (including word-form and contraction forms), multi-child-age clarification, and preservation of age/context when the model cannot confidently select a catalog category. All AI and Gateway calls in CI are mocked. No live model inference, Cloudflare deployment, real registration/payment or production access occurred. QA and AI remain disabled by default.
 
 The implementation is on `feat/parent-agent-phase-b-verify`; PR #4 remains Draft. The earlier Phase B CI attempt exposed test-fixture issues, which were corrected before this final successful run.
+
+
+## Phase B age-clarification hardening — final CI (2026-12-14)
+
+TESTED: commit `8131ca3e0400b62a3d75fae64afb3931859b2d09`, GitHub Actions run https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49301939353 completed successfully. Actual logs: 142/142 Node tests passed; 8/8 Chromium browser tests passed; Wrangler 4.102.0 dry-run builds passed for preview and AI-test.
+
+Added explicit handling for unsupported ages above 18, preventing the agent from silently reusing a previously stored age when a parent corrects it to an unsupported value. Added common `my kid` phrasing and straight/typographic English contraction coverage. Missing/ambiguous/unsupported age is clarified before AI or Jumbula access. CI calls remain mocked; no live AI, Gateway or deployment.
