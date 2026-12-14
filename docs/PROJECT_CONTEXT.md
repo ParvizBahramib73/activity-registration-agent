@@ -91,3 +91,8 @@ AI inference quota is now reserved after a successful QA catalog snapshot and on
 ## GitHub-native QA deployment
 
 The manual deploy workflow is now present on `master` (PR #5 merged) and the reviewed feature branch. No local clone is required. Add the single `CLOUDFLARE_API_TOKEN` repository secret, then manually dispatch the workflow on `feat/parent-agent-phase-b-verify` with `confirm_deploy=yes`. This is the only remaining user action before the controlled QA deployment; no deployment or live API request has yet occurred.
+
+
+## Deployment workflow test correction (2026-12-14)
+
+A single static assertion still referenced the former `wrangler.ai-test.toml` direct deploy command. Updated it to match the current generated private QA deployment config and account-token pre/post-verification workflow. Latest CI run 49339108916 on `299f614d2124543963a65ba54b66d1930eaf05a6`: 146/146 Node, 8/8 Chromium and both Wrangler dry-runs passed. No deployment dispatched.

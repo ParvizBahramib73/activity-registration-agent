@@ -171,3 +171,10 @@ The script was not executed against Cloudflare. No deployment, live QA request, 
 ## GitHub-native deploy dispatch enabled on default branch (2026-12-14)
 
 The manual deployment workflow was added to the default branch `master` via PR #5 (merge commit `f095ebfa3d70cadffbee1e4d7ef30dd3b14a48a8`). This is a workflow-only change; it does not deploy the Worker. GitHub's `workflow_dispatch` requires the workflow file to exist on the default branch before the Run workflow button is available. The workflow also exists on `feat/parent-agent-phase-b-verify` and is branch-guarded to run only against that branch. It requires only one GitHub Actions repository secret, `CLOUDFLARE_API_TOKEN`; the account ID is a non-secret constant from the Cloudflare dashboard URL. The deploy job remains manual, requires `confirm_deploy=yes`, runs all regression tests and a Wrangler dry-run, and deploys only `activity-registration-agent-ai-test` with `keep-vars`. No deployment was run.
+
+
+## Account-token deployment workflow CI correction (2026-12-14)
+
+The first PR CI run for commit `2112a6a0c78eb84d450906e91565ed868ccff0a1` failed one static test because it still expected the old direct Wrangler config command. The workflow had correctly moved to a generated private QA config that strips Dashboard-owned variables and preserves them with `keep_vars`; the test assertion was stale. Updated `tests/deployment-script.test.mjs` to assert the generated-config, token verification and pre/post QA settings checks.
+
+TESTED: commit `299f614d2124543963a65ba54b66d1930eaf05a6`, GitHub Actions run https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49339108916 completed successfully. Node: 146/146 passed; Chromium: 8/8 passed; Wrangler 4.102.0 preview and AI-test dry-run builds passed. The deployment workflow itself was not dispatched, and no Cloudflare deployment or live Jumbula request was performed.
