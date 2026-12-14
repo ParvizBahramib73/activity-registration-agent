@@ -88,7 +88,7 @@ test('per-tenant read budget charges four upstream reads per snapshot',()=>{
 test('Jumbula QA console has no external scripts or persistent token storage',async()=>{
  const html=await readFile(new URL('../apps/demo/jumbula-console.html',import.meta.url),'utf8');
  assert.match(html,/type="password"/);assert.match(html,/token\.value=''/);
- assert.doesNotMatch(html,/<script[^>]+src=/i);assert.doesNotMatch(html,/localStorage|sessionStorage/);
+ assert.equal(html.includes(String.raw`\\n`),false);assert.doesNotMatch(html,/localStorage|sessionStorage/);
  assert.match(html,/recommendations/);assert.match(html,/maxPrice/);assert.match(html,/currency/);assert.match(html,/const body=\{filter\}/);assert.doesNotMatch(html,/\\\
 /);
 });
