@@ -23,9 +23,9 @@ test('rejects unknown API origins, malformed filters and unbounded pagination',a
  const options={baseUrl:'https://attacker.example',webConnectId:'abc',getAccessToken:async()=>'x'.repeat(32),fetchImpl:fetch};
  assert.throws(()=>new JumbulaWebConnectClient(options),/origin/);
  const c=new JumbulaWebConnectClient({...options,baseUrl:'https://apigateway.greenteaplanet.com'});
- await assert.rejects(c.searchActivities({tenantId:'other'}),/filter/);
- await assert.rejects(c.searchActivities({limit:5000}),/limit/);
- await assert.rejects(c.searchActivities({age:'8'}),/age/);
+ assert.throws(()=>c.searchActivities({tenantId:'other'}),/filter/);
+ assert.throws(()=>c.searchActivities({limit:5000}),/limit/);
+ assert.throws(()=>c.searchActivities({age:'8'}),/age/);
 });
 test('does not follow redirects and rejects non-JSON responses',async()=>{
  const c=new JumbulaWebConnectClient({baseUrl:'https://apigateway.greenteaplanet.com',webConnectId:'abc',getAccessToken:async()=>'x'.repeat(32),fetchImpl:async()=>new Response('ok',{headers:{'Content-Type':'text/plain'}})});
