@@ -32,6 +32,7 @@ export function jumbulaIntentAI(binding){
   let merged={...previous,...patch};
   for(const key of clear)delete merged[key];
   if(clear.includes('maxPrice'))delete merged.currency;
+  if(!Number.isInteger(merged.age))fail('invalid_tool_arguments');
   try{return validateJumbulaCriteria(merged);}catch{fail('invalid_tool_arguments');}
  };
 }
