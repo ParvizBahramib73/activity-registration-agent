@@ -22,6 +22,14 @@ function readValue(object,key,endpoint,pointer,receivedAt){
  if(value===null)return {value:null,provenance:provenance('explicitNull',endpoint,pointer+'/'+key,receivedAt)};
  return {value,provenance:provenance('observed',endpoint,pointer+'/'+key,receivedAt)};
 }
+function readNestedString(object,parentKey,key,endpoint,pointer,receivedAt,options={}){
+ const parentPointer=pointer+'/'+parentKey;
+ if(!isObject(object)||!has(object,parentKey))return {value:null,provenance:provenance('missing',endpoint,parentPointer+'/'+key,receivedAt)};
+ const parent=object[parentKey];
+ if(parent===null)return {value:null,provenance:provenance('explicitNull',endpoint,parentPointer,receivedAt)};
+ if(!isObject(parent))return {value:null,provenance:provenance('invalid',endpoint,parentPointer,receivedAt)};
+ return readString(parent,key,endpoint,parentPointer,receivedAt,options);
+}
 function readString(object,key,endpoint,pointer,receivedAt,{max=5000,allowEmpty=false}={}){
  const field=readValue(object,key,endpoint,pointer,receivedAt);
  if(field.value===null)return field;
@@ -95,7 +103,7 @@ function mapRestriction(restriction,endpoint,pointer,receivedAt,fieldProvenance)
  const ageBased=ageType.value==='age';
  const notAgeBased=ageType.value==='grade'||ageType.value==='none';
  fieldProvenance.minAge=ageBased?minAge.provenance:provenance(notAgeBased?'notApplicable':'unknown',endpoint,pointer+'/restriction/minimumAge',receivedAt);
- fieldProvenance.maxAge=ageBased?maxAge.provenance:provenance(ageType.value==='grade'?'notApplicable':'unknown',endpoint,pointer+'/restriction/maximumAge',receivedAt);
+ fieldProvenance.maxAge=ageBased?maxAge.provenance:provenance(notAgeBased?'notApplicable':'unknown',endpoint,pointer+'/restriction/maximumAge',receivedAt);
  return {
   minAge:ageBased?minAge.value:null,
   maxAge:ageBased?maxAge.value:null,
@@ -110,9 +118,10 @@ function mapRestriction(restriction,endpoint,pointer,receivedAt,fieldProvenance)
  };
 }
 function mapSessions(response,receivedAt,diagnostics){
- if(response===undefined||response===null)return {byActivity:new Map(),provenance:provenance(response===null?'explicitNull':'missing',SESSIONS_ENDPOINT,'/data/activitySession',receivedAt)};
+ if(response===undefined||response===null)return {byActivity:new Map(),fieldProvenanceByActivity:new Map(),provenance:provenance(response===null?'explicitNull':'missing',SESSIONS_ENDPOINT,'/data/activitySession',receivedAt)};
  const data=readEnvelope(response,SESSIONS_ENDPOINT,'activitySession');
  const byActivity=new Map();
+ const fieldProvenanceByActivity=new Map();
  data.activitySession.forEach((row,index)=>{
   const pointer='/data/activitySession/'+index;
   if(!isObject(row)||!validOpaqueId(row.activityId)){
@@ -122,6 +131,7 @@ function mapSessions(response,receivedAt,diagnostics){
   const sessionField=readValue(row,'session',SESSIONS_ENDPOINT,pointer,receivedAt);
   if(sessionField.value!==null&&!Array.isArray(sessionField.value)){
    diagnostics.push({code:'invalid_session_collection',endpoint:SESSIONS_ENDPOINT,jsonPointer:pointer+'/session'});
+   fieldProvenanceByActivity.set(row.activityId,provenance('invalid',SESSIONS_ENDPOINT,pointer+'/session',receivedAt));
    return;
   }
   const sessions=Array.isArray(sessionField.value)?sessionField.value:null;
@@ -154,8 +164,9 @@ function mapSessions(response,receivedAt,diagnostics){
    };
   }).filter(Boolean);
   byActivity.set(row.activityId,mapped);
+  fieldProvenanceByActivity.set(row.activityId,sessionField.provenance);
  });
- return {byActivity,provenance:provenance('observed',SESSIONS_ENDPOINT,'/data/activitySession',receivedAt)};
+ return {byActivity,fieldProvenanceByActivity,provenance:provenance('observed',SESSIONS_ENDPOINT,'/data/activitySession',receivedAt)};
 }
 function mapConfiguration(response,receivedAt){
  if(response===undefined||response===null)return {value:null,provenance:provenance(response===null?'explicitNull':'missing',CONFIG_ENDPOINT,'/data',receivedAt)};
@@ -202,7 +213,7 @@ function mapFilters(response,receivedAt){
   provenance:provenance('observed',FILTERS_ENDPOINT,'/data',receivedAt)
  };
 }
-function mapActivity(row,index,tenant,sessionsByActivity,receivedAt,diagnostics){
+function mapActivity(row,index,tenant,sessionsData,receivedAt,diagnostics){
  const pointer='/data/result/'+index;
  if(!isObject(row)||!validOpaqueId(row.activityId)){
   return {quarantined:true,reason:'missing_or_invalid_activity_id',jsonPointer:pointer};
@@ -212,7 +223,7 @@ function mapActivity(row,index,tenant,sessionsByActivity,receivedAt,diagnostics)
  const type=readString(row,'activityType',ACTIVITY_ENDPOINT,pointer,receivedAt,{max:80});
  const name=readString(row,'name',ACTIVITY_ENDPOINT,pointer,receivedAt,{max:500});
  const business=isObject(row.business)?row.business:null;
- const apiDomain=readString(business,'domain',ACTIVITY_ENDPOINT,pointer+'/business',receivedAt,{max:80});
+ const apiDomain=readNestedString(row,'business','domain',ACTIVITY_ENDPOINT,pointer,receivedAt,{max:80});
  const trustedDomain=validDomain(apiDomain.value)&&apiDomain.value===tenant.businessDomain?apiDomain.value:null;
  const domainConflict=apiDomain.value!==null&&trustedDomain===null;
  if(domainConflict)diagnostics.push({code:'business_domain_not_in_tenant_mapping',endpoint:ACTIVITY_ENDPOINT,jsonPointer:pointer+'/business/domain'});
@@ -247,7 +258,7 @@ function mapActivity(row,index,tenant,sessionsByActivity,receivedAt,diagnostics)
   price={minimum:min.value,maximum:max.value,kind:'catalogTuitionRange'};
   fieldProvenance.price=priceField.provenance;
  }else fieldProvenance.price=priceField.provenance;
- const currency=readString(business,'currency',ACTIVITY_ENDPOINT,pointer+'/business',receivedAt,{max:12});
+ const currency=readNestedString(row,'business','currency',ACTIVITY_ENDPOINT,pointer,receivedAt,{max:12});
  fieldProvenance.currency=currency.provenance;
  const dayField=readValue(row,'day',ACTIVITY_ENDPOINT,pointer,receivedAt);
  let schedules=null;
@@ -259,8 +270,9 @@ function mapActivity(row,index,tenant,sessionsByActivity,receivedAt,diagnostics)
   }:null).filter(Boolean);
   fieldProvenance.schedules=dayField.provenance;
  }else fieldProvenance.schedules=dayField.provenance;
- const sessions=sessionsByActivity.has(id.value)?sessionsByActivity.get(id.value):null;
- fieldProvenance.sessions=sessions?provenance('derived',SESSIONS_ENDPOINT,'/data/activitySession',receivedAt,['activityId join']):provenance('missing',SESSIONS_ENDPOINT,'/data/activitySession',receivedAt);
+ const hasSessionGroup=sessionsData.byActivity.has(id.value);
+ const sessions=hasSessionGroup?sessionsData.byActivity.get(id.value):null;
+ fieldProvenance.sessions=hasSessionGroup?sessionsData.fieldProvenanceByActivity.get(id.value):provenance(sessionsData.provenance.state==='observed'?'missing':sessionsData.provenance.state,SESSIONS_ENDPOINT,'/data/activitySession',receivedAt);
  const capacity=readInteger(row,'spotLeft',ACTIVITY_ENDPOINT,pointer,receivedAt);
  fieldProvenance.availability=provenance(capacity.value===null?capacity.provenance.state:'derived',ACTIVITY_ENDPOINT,pointer+'/spotLeft',receivedAt,['spotLeft is maximum configured schedule capacity; not remaining seats']);
  const isExpired=readBoolean(row,'isExpired',ACTIVITY_ENDPOINT,pointer,receivedAt);
@@ -282,8 +294,8 @@ function mapActivity(row,index,tenant,sessionsByActivity,receivedAt,diagnostics)
  if(isExpired.value===true||isFrozen.value===true||eligible==='Disable'||eligible==='Expired'||eligible==='Frozen')recommendationState='unavailable';
  else if(eligible==='WaitList')recommendationState='waitlist';
  else if(eligible==='Regular'&&isExpired.value===false&&isFrozen.value===false)recommendationState='eligible';
- const businessName=readString(business,'name',ACTIVITY_ENDPOINT,pointer+'/business',receivedAt,{max:300});
- const timezone=readString(business,'timeZone',ACTIVITY_ENDPOINT,pointer+'/business',receivedAt,{max:80});
+ const businessName=readNestedString(row,'business','name',ACTIVITY_ENDPOINT,pointer,receivedAt,{max:300});
+ const timezone=readNestedString(row,'business','timeZone',ACTIVITY_ENDPOINT,pointer,receivedAt,{max:80});
  const locationField=readValue(row,'location',ACTIVITY_ENDPOINT,pointer,receivedAt);
  let location=null;
  if(isObject(locationField.value)){
@@ -312,7 +324,7 @@ function mapActivity(row,index,tenant,sessionsByActivity,receivedAt,diagnostics)
  fieldProvenance.familyHubUrl=provenance(familyHubUrl?'derived':'unknown','FamilyHub URL builder',pointer,receivedAt,familyHubUrl?['validated activityId','supported Class activityType','business.domain matches provisioned tenant']:['requires supported type and verified tenant business domain']);
  const sourceMetadata={
   retrievedAt:receivedAt,
-  sources:[ACTIVITY_ENDPOINT,...(sessions? [SESSIONS_ENDPOINT]:[])],
+  sources:[ACTIVITY_ENDPOINT,...(sessionsData.byActivity.has(id.value)?[SESSIONS_ENDPOINT]:[])],
   rawRestriction:restriction.source,
   diagnostics:domainConflict?['business_domain_not_in_tenant_mapping']:[]
  };
@@ -343,7 +355,7 @@ export function normalizeJumbulaCatalog({tenant,activitiesResponse,sessionsRespo
  const sessionData=mapSessions(sessionsResponse,at,diagnostics);
  const items=[],quarantined=[];
  activityData.result.forEach((row,index)=>{
-  const result=mapActivity(row,index,tenant,sessionData.byActivity,at,diagnostics);
+  const result=mapActivity(row,index,tenant,sessionData,at,diagnostics);
   if(result.quarantined)quarantined.push(result);
   else{
    if(result.item.familyHubUrl){
