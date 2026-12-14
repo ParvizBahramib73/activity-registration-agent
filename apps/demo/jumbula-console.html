@@ -48,7 +48,7 @@
   const body={filter};
   if(mode.value==='recommendations'){
    const age=document.getElementById('age').value,activity=document.getElementById('activity').value.trim(),day=document.getElementById('day').value,maxPrice=document.getElementById('maxPrice').value.trim(),currency=document.getElementById('currency').value.trim().toUpperCase();
-   const criteria={};if(age!=='')criteria.age=Number(age);if(activity)criteria.activity=activity;if(day)criteria.day=day;if(maxPrice!=='')criteria.maxPrice=maxPrice;if(currency)criteria.currency=currency;
+   const criteria={};if(age===''){status.textContent='Enter the child age before previewing recommendations.';return;}criteria.age=Number(age);if(activity)criteria.activity=activity;if(day)criteria.day=day;if(maxPrice!=='')criteria.maxPrice=maxPrice;if(currency)criteria.currency=currency;
    if((maxPrice==='')!==(currency==='')){status.textContent='Enter both budget amount and currency, or leave both empty.';return;}
    body.criteria=criteria;
   }
