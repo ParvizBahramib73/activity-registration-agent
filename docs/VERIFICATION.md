@@ -125,3 +125,12 @@ No deployment, push, commit, merge, registration, payment or paid inference was 
 IMPLEMENTED on `feat/parent-agent-phase-b`: the private QA recommendations flow now requires an unambiguous explicit age before upstream access, fetches and normalizes one QA catalog snapshot, projects at most 40 sanitized category/subcategory labels, and supplies only those labels plus validated preferences and the latest parent message to the existing schema-constrained Workers AI intent extractor. The activity tool schema is constrained to the current catalog labels. Unsupported or unclear categories return a clarification with available labels. The deterministic recommendation engine runs against the same in-memory snapshot; no second catalog read is made. Raw catalog rows/descriptions, activity/session IDs, tenant/widget identifiers and credentials are excluded from AI input. AI and QA remain disabled by default.
 
 TESTS: local execution NOT RUN in this environment. Regression tests were updated for category-hint constraints, unsupported category handling, explicit age preflight, no catalog fetch when age is missing, and same-snapshot flow. GitHub Actions verification is pending. No live inference, deployment, registration, payment or production access was performed.
+
+
+## Phase B final CI — catalog-grounded AI intent (2026-12-14)
+
+TESTED: final Phase B head `0a22dacea963318e83c30c8a0bd854a2a1adc3aa`, GitHub Actions run https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49300370621 completed successfully. Actual logs: 140/140 Node tests passed; 8/8 Chromium browser tests passed; Wrangler 4.102.0 dry-run builds passed for both preview and AI-test configurations.
+
+Coverage includes catalog-derived category hints, schema enum restriction, unsupported-category clarification, one normalized snapshot per message turn, deterministic matching against that same snapshot, explicit age preflight (including word-form and contraction forms), multi-child-age clarification, and preservation of age/context when the model cannot confidently select a catalog category. All AI and Gateway calls in CI are mocked. No live model inference, Cloudflare deployment, real registration/payment or production access occurred. QA and AI remain disabled by default.
+
+The implementation is on `feat/parent-agent-phase-b-verify`; PR #4 remains Draft. The earlier Phase B CI attempt exposed test-fixture issues, which were corrected before this final successful run.
