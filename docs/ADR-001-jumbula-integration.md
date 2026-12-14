@@ -36,11 +36,16 @@ This branch adds a read-only HTTP client with an injected access-token provider 
 7. Test only with authorized synthetic sandbox data.
 
 ## Security
-The client permits only the Swagger host observed in the audit, HTTPS, bearer tokens from an injected provider, JSON responses, bounded filters and no redirects. Tokens are never accepted from request/model input or logged. The URL builder allows only the three observed FamilyHub origins and validates identifiers before encoding.
+The client permits only the three source-confirmed HTTPS API environment hosts (`apigateway.jumbula.com`, `apigateway.greenteaplanet.com`, `apigateway.aftersearch.com`), bearer tokens from an injected provider, JSON responses, bounded filters and no redirects. The browser HMAC key is bundled in the Angular frontend and is public client material; it is deliberately not reused as a Worker secret. No independent Worker grant has been approved. Tokens are never accepted from request/model input or logged. The URL builder allows only the three observed FamilyHub origins and validates identifiers before encoding.
 
 ## Non-goals
 No parent/family API, child data, cart writes, registration mutation, payment, webhook, production deployment, or live model enablement.
 
+
+## Environment mapping and authentication boundary
+Source-confirmed environment pairing: Production `apigateway.jumbula.com` → `family.jumbula.com`; QA `apigateway.greenteaplanet.com` → `family.greenteaplanet.com`; development `apigateway.aftersearch.com` → `family.aftersearch.com`. These are explicit allowlists in the code, not an assertion that the Worker is authorized to call them.
+
+The Angular anonymous-token request signs a timestamp and SHA-256 body digest using an HMAC key included in the frontend build. That key is not confidential and must not be copied into Cloudflare secrets. A separate API-owner-approved Worker credential, grant, scope, tenant mapping and expiry/refresh contract are required.
 
 ## Verification — 2026-12-14
 GitHub Actions run https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49229493265 on commit 80bfebc22f7d8fa1663cf6d45ed4a87609bc9f33: 58/58 Node tests passed, 8/8 Chromium tests passed, and both Wrangler public/private dry-run builds passed. All API tests use mocked fetch; no live Gateway, OAuth, FamilyHub navigation, login or guest cart was tested. The client remains unconnected to Worker routes.
