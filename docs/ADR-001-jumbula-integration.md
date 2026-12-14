@@ -96,3 +96,6 @@ Automated tests use mocked fetch only. No live Gateway calls, token requests, Fa
 - **INFERRED:** A no-token server-side client is technically compatible with inspected Gateway source, subject to deployed ingress, ActivityGate runtime and API-owner approval. Facet preflight is a best-effort active-widget check, not an atomic revocation guarantee.
 - **UNKNOWN/BLOCKED:** deployed ingress behavior; API-owner approval; live tenant data integrity; explicit policy for disabled widgets; rate limits and effective runtime quotas; actual response DTO guarantees; FamilyHub cart continuity.
 - **NOT TESTED:** live Gateway, deployed QA, real FamilyHub navigation/login/cart and any write/payment operation.
+
+## Latest automated verification
+Commit `ca1251fe2421e4019470aa169e0cb58ac2ca76a1` passed GitHub Actions run https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49241286035: 60/60 Node tests, 8/8 Chromium tests and both Cloudflare Wrangler dry-run builds. The integration tests use mocked fetch only. This verifies the client-side preflight behavior and sandbox allowlist validation, not actual widget status in deployed ActivityGate. The preflight is subject to a time-of-check/time-of-use race and does not replace a server-side fix.
