@@ -116,3 +116,35 @@ test('private console inline JavaScript parses successfully',async()=>{
  const script=html.match(/<script>([\\s\\S]*?)<\\/script>/)?.[1];
  assert.ok(script);assert.doesNotThrow(()=>new Script(script));
 });
+
+test('private message route extracts explicit criteria with AI then runs deterministic catalog matching',async()=>{
+ const upstream=[];let aiCalls=0;
+ const handler=createJumbulaHandler({fetchImpl:async(url,init)=>{upstream.push({url,init});return Response.json(payload(url));}});
+ const e=env({ENABLE_AI:'true',AI:{run:async(model,input)=>{aiCalls++;assert.equal(input.tools[0].function.name,'search_jumbula_activities');return {choices:[{message:{tool_calls:[{function:{name:'search_jumbula_activities',arguments:JSON.stringify({age:10,activity:'Soccer',day:'Saturday',maxPrice:'120',currency:'USD'})}}]}}]};}}});
+ const response=await handler(request({endpoint:'recommendations',body:{filter:{offset:0,limit:50},message:'My child is 10, looking for soccer on Saturday under USD 120.'}}),e);
+ const body=await response.json();
+ assert.equal(response.status,200);assert.equal(aiCalls,1);
+ assert.deepEqual(body.data.criteria,{age:10,activity:'Soccer',day:'Saturday',maxPrice:'120',currency:'USD'});
+ assert.equal(body.data.summary.matched,1);assert.equal(upstream.length,4);
+ assert.equal(e._budgetCalls.length,2);
+ assert.equal(JSON.parse(e._budgetCalls[1].init.body).units,4);
+});
+test('private message route asks for age without querying the catalog when age is unknown',async()=>{
+ let upstream=0,aiCalls=0;const handler=createJumbulaHandler({fetchImpl:async()=>{upstream++;return Response.json({});}});
+ const e=env({ENABLE_AI:'true',AI:{run:async()=>{aiCalls++;return {choices:[{message:{content:'Please provide age.'}}]};}}});
+ const response=await handler(request({endpoint:'recommendations',body:{message:'Find swimming classes.'}}),e);
+ const body=await response.json();
+ assert.equal(response.status,200);assert.equal(body.status,'needs_input');assert.match(body.prompt,/How old/);
+ assert.equal(aiCalls,1);assert.equal(upstream,0);assert.equal(e._budgetCalls.length,1);
+});
+test('AI intent mode remains disabled unless explicitly enabled server-side',async()=>{
+ let upstream=0;const handler=createJumbulaHandler({fetchImpl:async()=>{upstream++;return Response.json({});}});
+ const response=await handler(request({endpoint:'recommendations',body:{message:'Soccer for age 8.'}}),env());
+ assert.equal(response.status,503);assert.equal(upstream,0);
+});
+test('AI model cannot inject tenant or registration data into search criteria',async()=>{
+ let upstream=0;const handler=createJumbulaHandler({fetchImpl:async()=>{upstream++;return Response.json({});}});
+ const e=env({ENABLE_AI:'true',AI:{run:async()=>({choices:[{message:{tool_calls:[{function:{name:'search_jumbula_activities',arguments:JSON.stringify({age:8,tenantKey:'other'})}}]}}]})}});
+ const response=await handler(request({endpoint:'recommendations',body:{message:'My child is 8.'}}),e);
+ assert.equal(response.status,422);assert.equal(upstream,0);
+});
