@@ -95,8 +95,12 @@ function validOpaqueId(value){
  return typeof value==='string'&&value.trim().length>0&&value.length<=128&&!/[\u0000-\u001f/\\]/.test(value);
 }
 function mapRestriction(restriction,endpoint,pointer,receivedAt,fieldProvenance){
- const raw=restriction===undefined?{value:null,provenance:provenance('missing',endpoint,pointer+'/restriction',receivedAt)}:restriction===null?{value:null,provenance:provenance('explicitNull',endpoint,pointer+'/restriction',receivedAt)}:{value:restriction,provenance:provenance('observed',endpoint,pointer+'/restriction',receivedAt)};
- if(!isObject(restriction))return {minAge:null,maxAge:null,source:raw.value,provenance:raw.provenance};
+ const raw=restriction===undefined?{value:null,provenance:provenance('missing',endpoint,pointer+'/restriction',receivedAt)}:restriction===null?{value:null,provenance:provenance('explicitNull',endpoint,pointer+'/restriction',receivedAt)}:isObject(restriction)?{value:restriction,provenance:provenance('observed',endpoint,pointer+'/restriction',receivedAt)}:{value:null,provenance:provenance('invalid',endpoint,pointer+'/restriction',receivedAt)};
+ if(!isObject(restriction)){
+  fieldProvenance.minAge=provenance(raw.provenance.state,endpoint,pointer+'/restriction/minimumAge',receivedAt);
+  fieldProvenance.maxAge=provenance(raw.provenance.state,endpoint,pointer+'/restriction/maximumAge',receivedAt);
+  return {minAge:null,maxAge:null,source:raw.value,provenance:raw.provenance};
+ }
  const ageType=readString(restriction,'ageType',endpoint,pointer+'/restriction',receivedAt,{max:80});
  const minAge=readInteger(restriction,'minimumAge',endpoint,pointer+'/restriction',receivedAt);
  const maxAge=readInteger(restriction,'maximumAge',endpoint,pointer+'/restriction',receivedAt);
