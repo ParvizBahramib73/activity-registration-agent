@@ -23,6 +23,10 @@ A disabled-by-default, authenticated, read-only smoke-test route for an API-owne
 ```
 The activities route accepts only `filter`. The recommendations route accepts `filter` and `criteria`; an explicit child age is required for recommendation preview. Filter fields are checked against the source-discovered WebConnect filter allowlist. Criteria are independently validated; budget amount and currency must be supplied together.
 
+
+## Optional AI intent preview
+The console includes an optional natural-language preview mode. The Worker accepts a `message` plus optional `previousCriteria` on the private recommendations route. This mode requires `ENABLE_AI=true`, an AI binding and a successful reservation from the separate global inference budget (5/minute, 100/day). It extracts criteria only; the same deterministic matcher runs afterward. If age is unknown, the route returns a clarification prompt and does not fetch the catalog. AI remains disabled in all checked-in Wrangler configs and must not be enabled without explicit approval for this private QA test. CI uses a mocked AI binding only.
+
 ## Provisioning — only after approval
 1. Confirm the API/product owner approves this independent Worker for headless QA catalog reads.
 2. Obtain a synthetic, active, business-owned QA WebConnect GUID and its Business Domain. Do not use production or partner widget IDs.
