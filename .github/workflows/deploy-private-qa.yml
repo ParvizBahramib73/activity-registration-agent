@@ -35,7 +35,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git branch --show-current)" = "feat/parent-agent-phase-b-verify"
+          test "$GITHUB_REF" = "refs/heads/feat/parent-agent-phase-b-verify"
           grep -Eq '^name = "activity-registration-agent-ai-test"$' wrangler.ai-test.toml
           grep -Eq '^keep_vars = true$' wrangler.ai-test.toml
           grep -Eq '^ENABLE_AI = "false"$' wrangler.ai-test.toml
