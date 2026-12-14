@@ -21,7 +21,7 @@ A disabled-by-default, authenticated, read-only smoke-test route for an API-owne
 ```json
 {"filter":{"offset":0,"limit":50},"criteria":{"age":8,"activity":"Swimming","day":"Saturday","maxPrice":"150.00","currency":"USD"}}
 ```
-The activities route accepts only `filter`. The recommendations route accepts `filter` and `criteria`. Filter fields are checked against the source-discovered WebConnect filter allowlist. Criteria are independently validated; budget amount and currency must be supplied together.
+The activities route accepts only `filter`. The recommendations route accepts `filter` and `criteria`; an explicit child age is required for recommendation preview. Filter fields are checked against the source-discovered WebConnect filter allowlist. Criteria are independently validated; budget amount and currency must be supplied together.
 
 ## Provisioning — only after approval
 1. Confirm the API/product owner approves this independent Worker for headless QA catalog reads.
