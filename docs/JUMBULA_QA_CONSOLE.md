@@ -56,9 +56,10 @@ Set `JUMBULA_QA_ENABLED=false` on the private Worker. The route immediately retu
 - FamilyHub guest-cart continuity after login remains untested.
 
 ## Candidate status (2026-12-14)
-A dashboard row named "Parviz test" under "Razi club" is displayed Active with one assignment.
+A dashboard row named "Parviz test" under "Razi club" is displayed Active with one assignment. The later read-only inspection found the assignment count is plain text with no detail link/button.
 - CONFIRMED: the embed `webConnectKey` is the persisted `WebConnect.Id` and is the same GUID accepted by the catalog routes. The actual value is deliberately not stored here.
 - CONFIRMED: `bizDomainName=razi-club` is not used in the catalog GUID lookup. Keep the business domain in the server mapping for the FamilyHub fallback only.
-- UNKNOWN: persisted Business-vs-Partner ownership, assignment mode and activity identity/publication/synthetic provenance.
-- UNKNOWN: API-owner approval for independent headless Worker use.
+- CONFIRMED from management source: authenticated `GET /WebConnects/{id}` requires WebsiteCreator/View WebConnect permission and returns configured direct activity/group ID-name references plus widget flags. The assignment count can combine group counts and direct activities, so "1 assignment" is ambiguous.
+- UNKNOWN: persisted Business-vs-Partner ownership, effective group membership, activity publication/validity and synthetic provenance. The management DTO does not expose the required owner or publication/provenance fields.
+- UNKNOWN: API-owner approval for independent headless Worker use. Five targeted Azure DevOps work-item/wiki searches returned zero accessible matches; broader approval sources remain unverified.
 Do not put this candidate in `JUMBULA_TENANT_MAP`, do not enable the feature flag and do not make a Gateway request until the remaining facts and approval are verified. The embed key is intentionally not copied into this public repository.
