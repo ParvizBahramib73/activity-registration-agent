@@ -147,7 +147,7 @@ test('AI intent mode remains disabled unless explicitly enabled server-side',asy
  assert.equal(response.status,503);assert.equal(upstream,0);
 });
 test('AI model cannot inject tenant or registration data into search criteria',async()=>{
- let upstream=0;const handler=createJumbulaHandler({fetchImpl:async()=>{upstream++;return Response.json({});}});
+ let upstream=0;const handler=createJumbulaHandler({fetchImpl:async url=>{upstream++;return Response.json(payload(url));}});
  const e=env({ENABLE_AI:'true',AI:{run:async()=>({choices:[{message:{tool_calls:[{function:{name:'search_jumbula_activities',arguments:JSON.stringify({age:8,tenantKey:'other'})}}]}}]})}});
  const response=await handler(request({endpoint:'recommendations',body:{message:'My child is 8.'}}),e);
  assert.equal(response.status,422);assert.equal(upstream,5);
@@ -204,7 +204,7 @@ test('QA authorization failure after filters stops the remaining catalog request
 
 
 test('explicit age words are accepted but ambiguous or absent age asks before catalog access',async()=>{
- let upstream=0,aiCalls=0;const handler=createJumbulaHandler({fetchImpl:async()=>{upstream++;return Response.json({});}});
+ let upstream=0,aiCalls=0;const handler=createJumbulaHandler({fetchImpl:async url=>{upstream++;return Response.json(payload(url));}});
  const e=env({ENABLE_AI:'true',AI:{run:async()=>{aiCalls++;return {};}}});
  const noAge=await handler(request({endpoint:'recommendations',body:{message:'Find swimming classes.'}}),e);
  const wordAge=await handler(request({endpoint:'recommendations',body:{message:'My nine-year-old wants swimming.'}}),e);
