@@ -33,13 +33,13 @@ test('inactive widget preflight failure blocks activities, sessions and configur
   assert.ok(calls[0].url.endsWith('/GetWebConnectFilter'));
  }
 });
-test('rejects unknown API origins, invalid widget GUIDs, malformed filters and unsafe pagination',()=>{
+test('rejects unknown API origins, invalid widget GUIDs, malformed filters and unsafe pagination',async()=>{
  assert.throws(()=>new JumbulaWebConnectClient({...base,baseUrl:'https://attacker.example'}),/origin/);
  assert.throws(()=>new JumbulaWebConnectClient({...base,webConnectId:'other-tenant'}),/WebConnect ID/);
  const c=new JumbulaWebConnectClient(base);
- assert.throws(()=>c.searchActivities({tenantId:'other'}),/filter/);
- assert.throws(()=>c.searchActivities({limit:5000}),/limit/);
- assert.throws(()=>c.searchActivities({age:'8'}),/age/);
+ await assert.rejects(c.searchActivities({tenantId:'other'}),/filter/);
+ await assert.rejects(c.searchActivities({limit:5000}),/limit/);
+ await assert.rejects(c.searchActivities({age:'8'}),/age/);
 });
 test('does not follow redirects and rejects non-JSON responses',async()=>{
  const c=new JumbulaWebConnectClient({...base,fetchImpl:async()=>new Response('ok',{headers:{'Content-Type':'text/plain'}})});
