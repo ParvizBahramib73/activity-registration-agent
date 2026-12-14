@@ -89,7 +89,8 @@ test('Jumbula QA console has no external scripts or persistent token storage',as
  const html=await readFile(new URL('../apps/demo/jumbula-console.html',import.meta.url),'utf8');
  assert.match(html,/type="password"/);assert.match(html,/token\.value=''/);
  assert.doesNotMatch(html,/<script[^>]+src=/i);assert.doesNotMatch(html,/localStorage|sessionStorage/);
- assert.match(html,/recommendations/);assert.match(html,/maxPrice/);assert.match(html,/currency/);assert.match(html,/const body=\{filter\}/);assert.doesNotMatch(html,/\\\\n/);
+ assert.match(html,/recommendations/);assert.match(html,/maxPrice/);assert.match(html,/currency/);assert.match(html,/const body=\{filter\}/);assert.doesNotMatch(html,/\\\
+/);
 });
 
 test('private recommendations route applies deterministic criteria to normalized Jumbula data',async()=>{
@@ -104,7 +105,8 @@ test('private recommendations route applies deterministic criteria to normalized
 test('private recommendations route rejects incomplete budget and unknown criteria before upstream calls',async()=>{
  let upstream=0;const handler=createJumbulaHandler({fetchImpl:async()=>{upstream++;return Response.json({});}});
  const e=env();
- assert.equal((await handler(request({endpoint:'recommendations',body:{criteria:{maxPrice:'100'}}}),e)).status,400);\n assert.equal((await handler(request({endpoint:'recommendations',body:{criteria:{activity:'Soccer'}}}),e)).status,400);
+ assert.equal((await handler(request({endpoint:'recommendations',body:{criteria:{maxPrice:'100'}}}),e)).status,400);
+ assert.equal((await handler(request({endpoint:'recommendations',body:{criteria:{activity:'Soccer'}}}),e)).status,400);
  assert.equal((await handler(request({endpoint:'recommendations',body:{criteria:{age:8,tenantKey:'other'}}}),e)).status,400);
  assert.equal(upstream,0);assert.equal(e._budgetCalls.length,0);
 });
