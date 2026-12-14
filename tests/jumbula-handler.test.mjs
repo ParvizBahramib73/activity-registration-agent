@@ -131,7 +131,10 @@ test('private message route supplies bounded catalog categories then matches the
  assert.deepEqual(body.data.criteria,{age:10,activity:'Soccer',day:'Saturday',maxPrice:'120',currency:'USD'});
  assert.equal(body.data.summary.matched,1);assert.equal(upstream.length,5);
  assert.equal(e._budgetCalls.length,2);
- assert.equal(JSON.parse(e._budgetCalls[1].init.body).units,5);
+ assert.equal(e._budgetCalls[0].url,'https://budget.internal/reserve-jumbula');
+ assert.deepEqual(JSON.parse(e._budgetCalls[0].init.body),{tenantKey:'demo-club',units:5});
+ assert.equal(e._budgetCalls[1].url,'https://budget.internal/reserve');
+ assert.equal(e._budgetCalls[1].init.body,undefined);
 });
 test('private message route asks for age without querying the catalog when age is unknown',async()=>{
  let upstream=0,aiCalls=0;const handler=createJumbulaHandler({fetchImpl:async()=>{upstream++;return Response.json({});}});
