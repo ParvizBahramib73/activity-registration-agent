@@ -20,7 +20,7 @@
 <label for="token">Private console token</label>
 <input id="token" name="token" type="password" minlength="40" maxlength="256" required autocomplete="off" spellcheck="false">
 <label for="mode">Test mode</label>
-<select id="mode"><option value="activities">Fetch normalized catalog</option><option value="recommendations">Preview deterministic recommendations</option></select>
+<select id="mode"><option value="activities">Fetch normalized catalog</option><option value="recommendations">Preview deterministic recommendations</option><option value="intent">Preview natural-language intent (AI gated)</option></select>
 <div id="criteria" class="hidden">
 <label for="age">Child age (optional)</label><input id="age" type="number" min="0" max="18" step="1" placeholder="e.g. 8">
 <label for="activity">Activity category (optional)</label><input id="activity" maxlength="80" placeholder="e.g. Soccer">
@@ -53,9 +53,9 @@
    body.criteria=criteria;
   }
   if(secret.length<40){status.textContent='Console token must be at least 40 characters.';return;}
-  button.disabled=true;status.textContent='Requesting QA catalog…';
+  button.disabled=true;status.textContent='Requesting read-only QA preview…';
   try{
-   const endpoint=mode.value==='recommendations'?'recommendations':'activities';
+   const endpoint=mode.value==='activities'?'activities':'recommendations';
    const response=await fetch('/api/internal/jumbula/'+encodeURIComponent(tenant)+'/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+secret},body:JSON.stringify(body),credentials:'same-origin',cache:'no-store',redirect:'error'});
    const payload=await response.json().catch(()=>({error:'Invalid server response'}));
    status.textContent=response.ok?(mode.value==='recommendations'?'Read-only recommendation preview received.':'Read-only QA catalog response received.'):'Request failed: HTTP '+response.status+' — '+(payload.error||'Unknown error');
