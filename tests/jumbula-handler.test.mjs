@@ -6,7 +6,7 @@ import {reserveJumbulaRead,JUMBULA_DAILY_LIMIT,JUMBULA_MINUTE_LIMIT} from '../ba
 import {readFile} from 'node:fs/promises';
 const secret='local-test-secret-'.padEnd(48,'x');
 const widget='123e4567-e89b-42d3-a456-426614174000';
-const mapping=JSON.stringify({demo-club:{environment:'qa',webConnectId:widget,businessDomain:'demo-club',enabled:true,scopeType:'business',sandboxApproved:true}});
+const mapping=JSON.stringify({'demo-club':{environment:'qa',webConnectId:widget,businessDomain:'demo-club',enabled:true,scopeType:'business',sandboxApproved:true}});
 function budget(status=204){const calls=[];const stub={fetch:async(url,init)=>{calls.push({url,init});return new Response(null,{status});}};return {calls,binding:{idFromName:name=>name,get:()=>stub}};}
 function request({token=secret,origin='https://private-test.example',body={filter:{offset:0,limit:50}},tenant='demo-club'}={}){
  return new Request('https://private-test.example/api/internal/jumbula/'+tenant+'/activities',{method:'POST',headers:{'Content-Type':'application/json',...(token===null?{}:{Authorization:'Bearer '+token}),...(origin===null?{}:{Origin:origin})},body:JSON.stringify(body)});
