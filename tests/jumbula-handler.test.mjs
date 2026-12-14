@@ -4,6 +4,7 @@ import {createJumbulaHandler} from '../backend/api/jumbula-handler.mjs';
 import {authorizeJumbulaConsole} from '../backend/security/jumbula-console-auth.mjs';
 import {reserveJumbulaRead,JUMBULA_DAILY_LIMIT,JUMBULA_MINUTE_LIMIT} from '../backend/security/budget.mjs';
 import {readFile} from 'node:fs/promises';
+import {Script} from 'node:vm';
 const secret='local-test-secret-'.padEnd(48,'x');
 const widget='123e4567-e89b-42d3-a456-426614174000';
 const mapping=JSON.stringify({'demo-club':{environment:'qa',webConnectId:widget,businessDomain:'demo-club',enabled:true,scopeType:'business',sandboxApproved:true}});
@@ -108,4 +109,10 @@ test('private recommendations route rejects incomplete budget and unknown criter
  assert.equal((await handler(request({endpoint:'recommendations',body:{criteria:{activity:'Soccer'}}}),e)).status,400);
  assert.equal((await handler(request({endpoint:'recommendations',body:{criteria:{age:8,tenantKey:'other'}}}),e)).status,400);
  assert.equal(upstream,0);assert.equal(e._budgetCalls.length,0);
+});
+
+test('private console inline JavaScript parses successfully',async()=>{
+ const html=await readFile(new URL('../apps/demo/jumbula-console.html',import.meta.url),'utf8');
+ const script=html.match(/<script>([\\s\\S]*?)<\\/script>/)?.[1];
+ assert.ok(script);assert.doesNotThrow(()=>new Script(script));
 });
