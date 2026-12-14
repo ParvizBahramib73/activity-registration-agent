@@ -52,7 +52,8 @@ The link contains no guest cart identifier or parent token. FamilyHub obtains it
 - `backend/integrations/jumbula/tenant-config.mjs`: resolves a tenant key only against server-provisioned mapping. For this pilot it requires `enabled: true`, `sandboxApproved: true`, `scopeType: "business"`, a QA or development environment, a valid WebConnect GUID and business domain. Production and partner-owned widgets are rejected by this pilot resolver.
 - `backend/integrations/jumbula/familyhub-url.mjs`: validates FamilyHub origin and URL segments, then reproduces the observed Base64 + URI encoding.
 - Tests use mocked fetch and synthetic GUIDs only.
-- This client is not wired into public/private Worker routes and no real Gateway request has been made. Public MockProgramService remains unchanged.
+- The client is wired to a separate private Worker route `POST /api/internal/jumbula/{tenantKey}/activities`, but the route and console are disabled by default in every Wrangler config. No real Gateway request has been made. Public MockProgramService remains unchanged.
+- The route requires a high-entropy `JUMBULA_INTERNAL_TOKEN`, same-origin browser request (or a non-browser request without Origin), a server-owned QA tenant mapping, and a per-tenant Durable Object read budget. The console never stores the token and clears the password field after each request.
 
 ## Server-side tenant mapping shape
 Synthetic example only:
