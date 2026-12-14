@@ -153,7 +153,16 @@ export const jumbulaSearchTool={
     age:{type:'integer',minimum:0,maximum:18},
     activity:{type:'string',maxLength:80},
     day:{type:'string',enum:DAYS},
-    maxPrice:{type:'string',maxLength:32,pattern:'^\d+(?:\.\d+)?$'},
+    maxPrice:{type:'string',maxLength:32,pattern:'^\\d+(?:\\.\\d+)?
+    currency:{type:'string',pattern:'^[A-Z]{3}$'},
+    clearFilters:{type:'array',items:{type:'string',enum:['activity','day','maxPrice']},uniqueItems:true}
+   },
+   required:['age'],
+   dependentRequired:{maxPrice:['currency'],currency:['maxPrice']}
+  }
+ }
+};
+},
     currency:{type:'string',pattern:'^[A-Z]{3}$'},
     clearFilters:{type:'array',items:{type:'string',enum:['activity','day','maxPrice']},uniqueItems:true}
    },
