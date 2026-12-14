@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createJumbulaHandler} from '../backend/api/jumbula-handler.mjs';
+import {authorizeJumbulaConsole} from '../backend/security/jumbula-console-auth.mjs';
+import {reserveJumbulaRead,JUMBULA_DAILY_LIMIT,JUMBULA_MINUTE_LIMIT} from '../backend/security/budget.mjs';
+import {readFile} from 'node:fs/promises';
+const secret='local-test-secret-'.padEnd(48,'x');
+const widget='123e4567-e89b-42d3-a456-426614174000';
+const mapping=JSON.stringify({demo-club:{environment:'qa',webConnectId:widget,businessDomain:'demo-club',enabled:true,scopeType:'business',sandboxApproved:true}});
+function budget(status=204){const calls=[];const stub={fetch:async(url,init)=>{calls.push({url,init});return new Response(null,{status});}};return {calls,binding:{idFromName:name=>name,get:()=>stub}};}
+function request({token=secret,origin='https://private-test.example',body={filter:{offset:0,limit:50}},tenant='demo-club'}={}){
+ return new Request('https://private-test.example/api/internal/jumbula/'+tenant+'/activities',{method:'POST',headers:{'Content-Type':'application/json',...(token===null?{}:{Authorization:'Bearer '+token}),...(origin===null?{}:{Origin:origin})},body:JSON.stringify(body)});
+}
+function env(overrides={}){const b=budget();return {JUMBULA_QA_ENABLED:'true',JUMBULA_INTERNAL_TOKEN:secret,JUMBULA_TENANT_MAP:mapping,INFERENCE_BUDGET:b.binding,_budgetCalls:b.calls,...overrides};}
+const payload={success:true,data:{result:[{activityId:'synthetic-activity',name:'QA Soccer',price:120}]}};
+test('private Jumbula route is disabled by default and performs no upstream request',async()=>{
+ let upstream=0;const handler=createJumbulaHandler({fetchImpl:async()=>{upstream++;throw Error('must not call');}});
+ const response=await handler(request(),{JUMBULA_QA_ENABLED:'false'});
+ assert.equal(response.status,404);assert.equal(upstream,0);
+});
+test('private Jumbula route requires a strong bearer token and same-origin request',async()=>{
+ const handler=createJumbulaHandler({fetchImpl:async()=>{throw Error('must not call');}});
+ const e=env();
+ assert.equal((await handler(request({token:null}),e)).status,401);
+ assert.equal((await handler(request({origin:'https://attacker.example'}),e)).status,401);
+ assert.equal((await handler(request(),{...e,JUMBULA_INTERNAL_TOKEN:'short'})).status,401);
+});
+test('valid QA request uses two anonymous read-only API calls and returns catalog response',async()=>{
+ const calls=[];const handler=createJumbulaHandler({fetchImpl:async(url,init)=>{calls.push({url,init});return Response.json(url.endsWith('/GetWebConnectFilter')?{facets:[]} : payload);}});
+ const e=env();const response=await handler(request(),e);const body=await response.json();
+ assert.equal(response.status,200);assert.equal(body.source,'jumbula-qa');assert.equal(body.readOnly,true);assert.deepEqual(body.data,payload);
+ assert.equal(calls.length,2);
+ assert.ok(calls[0].url.endsWith('/GetWebConnectFilter'));
+ assert.ok(calls[1].url.endsWith('/GetWebConnectActivities'));
+ for(const call of calls){assert.equal(call.init.headers.Authorization,undefined);assert.equal(call.init.credentials,'omit');assert.equal(call.init.method==='GET'||call.init.method==='POST',true);}
+ assert.equal(e._budgetCalls.length,1);
+});
+test('invalid filters and unprovisioned tenants never call Jumbula',async()=>{
+ let upstream=0;const handler=createJumbulaHandler({fetchImpl:async()=>{upstream++;return Response.json(payload);}});
+ const e=env();
+ assert.equal((await handler(request({body:{filter:{tenantId:'other'}}}),e)).status,400);
+ assert.equal((await handler(request({tenant:'other-club'}),e)).status,404);
+ assert.equal(upstream,0);
+ assert.equal(e._budgetCalls.length,0);
+});
+test('read budget exhaustion blocks the upstream request',async()=>{
+ let upstream=0;const handler=createJumbulaHandler({fetchImpl:async()=>{upstream++;return Response.json(payload);}});
+ const b=budget(429);const e=env({INFERENCE_BUDGET:b.binding,_budgetCalls:b.calls});
+ const response=await handler(request(),e);
+ assert.equal(response.status,429);assert.equal(upstream,0);
+});
+test('cross-site fetch metadata is rejected',async()=>{
+ const handler=createJumbulaHandler({fetchImpl:async()=>{throw Error('must not call');}});
+ const e=env();const req=request();
+ const headers=new Headers(req.headers);headers.set('Sec-Fetch-Site','cross-site');
+ const forged=new Request(req,{headers});
+ assert.equal((await handler(forged,e)).status,401);
+});
+test('private console token comparison rejects malformed values',async()=>{
+ const req=request();
+ assert.equal(await authorizeJumbulaConsole(req,env()),true);
+ assert.equal(await authorizeJumbulaConsole(request({token:'bad'}),env()),false);
+ assert.equal(await authorizeJumbulaConsole(request({origin:'https://evil.example'}),env()),false);
+});
+test('per-tenant read budget has bounded minute and daily caps',()=>{
+ let state=null;let now=Date.UTC(2026,11,14,12,0,0);
+ for(let i=0;i<JUMBULA_MINUTE_LIMIT;i++){state=reserveJumbulaRead(state,now);assert.ok(state);}
+ assert.equal(reserveJumbulaRead(state,now),null);
+ now+=60000;state=reserveJumbulaRead(state,now);assert.ok(state);
+ for(let i=1;i<JUMBULA_DAILY_LIMIT;i++)state=reserveJumbulaRead(state,now);
+ assert.equal(reserveJumbulaRead(state,now),null);
+ assert.ok(JUMBULA_DAILY_LIMIT>JUMBULA_MINUTE_LIMIT);
+});
+test('Jumbula QA console has no external scripts or persistent token storage',async()=>{
+ const html=await readFile(new URL('../apps/demo/jumbula-console.html',import.meta.url),'utf8');
+ assert.match(html,/type="password"/);assert.match(html,/token\.value=''/);
+ assert.doesNotMatch(html,/<script[^>]+src=/i);assert.doesNotMatch(html,/localStorage|sessionStorage/);
+});
