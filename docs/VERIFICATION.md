@@ -141,3 +141,10 @@ The implementation is on `feat/parent-agent-phase-b-verify`; PR #4 remains Draft
 TESTED: commit `8131ca3e0400b62a3d75fae64afb3931859b2d09`, GitHub Actions run https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49301939353 completed successfully. Actual logs: 142/142 Node tests passed; 8/8 Chromium browser tests passed; Wrangler 4.102.0 dry-run builds passed for preview and AI-test.
 
 Added explicit handling for unsupported ages above 18, preventing the agent from silently reusing a previously stored age when a parent corrects it to an unsupported value. Added common `my kid` phrasing and straight/typographic English contraction coverage. Missing/ambiguous/unsupported age is clarified before AI or Jumbula access. CI calls remain mocked; no live AI, Gateway or deployment.
+
+
+## Razi Club QA owner authorization update (2026-12-14)
+
+OWNER-CONFIRMED: Business-owned widget `Parviz test`; direct Activity assignment (not Group); published WebConnect; Activity visible; QA uses test data and the same code path as Master/Production on a separate host; explicit authorization for independent headless read-only QA catalog access. QA Gateway is `apigateway.greenteaplanet.com`; Production/Master is `apigateway.jumbula.com` and remains out of scope. The exact WebConnect GUID is not stored in this public repository.
+
+NOT RUN: Cloudflare private Worker provisioning, deployed Durable Object runtime verification, post-hardening live QA catalog smoke, or live Workers AI inference. `ENABLE_AI=false` and QA flags remain false in checked-in configuration. Live AI inference needs separate approval. See [private QA console runbook](JUMBULA_QA_CONSOLE.md).

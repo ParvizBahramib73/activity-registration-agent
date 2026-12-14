@@ -25,7 +25,7 @@ The activities route accepts only `filter`. The recommendations route accepts `f
 
 
 ## Optional AI intent preview
-The console includes an optional natural-language preview mode. The Worker accepts a `message` plus optional `previousCriteria` on the private recommendations route. This mode requires `ENABLE_AI=true`, an AI binding and a successful reservation from the separate global inference budget (5/minute, 100/day). An explicit age is required before any Jumbula request; if age is absent or ambiguous, the route asks for it without calling AI or the catalog. For a valid turn, the Worker obtains one normalized QA snapshot, projects at most 40 sanitized category labels, and sends only those labels plus the parent message and validated preferences to the intent extractor. The model returns criteria only; the deterministic matcher uses the same in-memory snapshot. Raw catalog rows, descriptions, IDs, tenant/widget identifiers and credentials are not sent to AI. Unsupported categories produce a clarification with the current category choices. AI remains disabled in all checked-in Wrangler configs and must not be enabled without explicit approval for this private QA test. CI uses a mocked AI binding only.
+The console includes an optional natural-language preview mode. The Worker accepts a `message` plus optional `previousCriteria` on the private recommendations route. This mode requires `ENABLE_AI=true`, an AI binding and a successful reservation from the separate global inference budget (5/minute, 100/day). The inference reservation is taken only after a successful catalog snapshot and only when at least one category hint exists, so failed/empty catalog reads do not consume model-inference quota. An explicit age is required before any Jumbula request; if age is absent or ambiguous, the route asks for it without calling AI or the catalog. For a valid turn, the Worker obtains one normalized QA snapshot, projects at most 40 sanitized category labels, and sends only those labels plus the parent message and validated preferences to the intent extractor. The model returns criteria only; the deterministic matcher uses the same in-memory snapshot. Raw catalog rows, descriptions, IDs, tenant/widget identifiers and credentials are not sent to AI. Unsupported categories produce a clarification with the current category choices. AI remains disabled in all checked-in Wrangler configs and must not be enabled without explicit approval for this private QA test. CI uses a mocked AI binding only.
 
 ## Provisioning — only after approval
 1. Confirm the API/product owner approves this independent Worker for headless QA catalog reads.
@@ -61,18 +61,28 @@ Set `JUMBULA_QA_ENABLED=false` on the private Worker. The route immediately retu
 - The Phase B intent route is not yet wired into the public parent-facing widget. Do not connect it to customer traffic.
 - FamilyHub guest-cart continuity after login remains untested.
 
-## Candidate status (2026-12-14)
-A dashboard row named "Parviz test" under "Razi club" is displayed Active with one assignment. The later read-only inspection found the assignment count is plain text with no detail link/button.
-- CONFIRMED: the embed `webConnectKey` is the persisted `WebConnect.Id` and is the same GUID accepted by the catalog routes. The actual value is deliberately not stored here.
-- CONFIRMED: `bizDomainName=razi-club` is not used in the catalog GUID lookup. Keep the business domain in the server mapping for the FamilyHub fallback only.
-- CONFIRMED from management source: authenticated `GET /WebConnects/{id}` requires WebsiteCreator/View WebConnect permission and returns configured direct activity/group ID-name references plus widget flags. The assignment count can combine group counts and direct activities, so "1 assignment" is ambiguous.
-- UNKNOWN: persisted Business-vs-Partner ownership, effective group membership, activity publication/validity and synthetic provenance. The management DTO does not expose the required owner or publication/provenance fields.
-- UNKNOWN: API-owner approval for independent headless Worker use. Five targeted Azure DevOps work-item/wiki searches returned zero accessible matches; broader approval sources remain unverified.
-Do not put this candidate in `JUMBULA_TENANT_MAP`, do not enable the feature flag and do not make a Gateway request until the remaining facts and approval are verified. The embed key is intentionally not copied into this public repository.
+## Razi Club pilot — owner-confirmed (2026-12-14)
 
-## Management DTO inspection result (2026-12-14)
-No standalone read-only Dashboard route was found that calls the authenticated management `GET /WebConnects/{id}`. The identified frontend callers are edit/create/copy flows; no GET was issued and current-session authorization is UNKNOWN. The management DTO source can expose configured direct activity and group ID/name references plus status/flags, but does not expose persisted owner fields, effective group members, activity publication/validity or synthetic provenance. The separate Activity Details route is guarded and was not tested without verified IDs.
-Next step: QA owner supplies a redacted management DTO export and a separate authorized Activity Details/QA evidence record for each assigned activity, plus API-owner approval for private headless reads. Do not provision the Razi candidate until then.
+The owner has now explicitly confirmed the following for the QA widget:
+
+- **Widget:** `Parviz test`, Business-owned.
+- **Business domain:** `razi-club`.
+- **Assignment type:** one direct Activity assignment, not a Group assignment.
+- **Publication:** the WebConnect widget is published; the assigned Activity is visible.
+- **Environment:** QA data is test data. The application/API behavior is the same code path as Master/Production, but the QA and Production hosts are different.
+- **QA API host:** `https://apigateway.greenteaplanet.com`.
+- **Production/Master host:** `https://apigateway.jumbula.com`; this project must not call it.
+- **Authorization:** the owner explicitly approved independent headless read-only catalog access from the private QA Worker.
+
+The embed's `webConnectKey` value is used as the WebConnect ID in the private server-side tenant mapping. The exact GUID is intentionally not recorded in this public repository; use the value from the owner-provided iframe only in the Cloudflare private Worker configuration.
+
+This confirmation supersedes the earlier UNKNOWN entries for Business-vs-Partner ownership, direct-vs-Group assignment, publication/visibility and API-owner approval. It does not authorize production access, registration, checkout or payment. It also does not by itself authorize live AI inference; keep `ENABLE_AI=false` until a separate inference smoke-test approval is recorded.
+
+## Razi QA provisioning state
+
+**Owner prerequisites: CONFIRMED. Cloudflare runtime provisioning: NOT YET VERIFIED.**
+
+Do not treat the owner confirmations as proof that the Cloudflare Worker has the correct bindings. The private Worker still needs its QA-only tenant mapping and internal console secret configured, then a read-only smoke test must verify the actual deployed runtime.
 
 
 ## Phase B implementation status (2026-12-14)
