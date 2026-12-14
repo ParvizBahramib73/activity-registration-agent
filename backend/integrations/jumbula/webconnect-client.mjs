@@ -1,4 +1,4 @@
-const API_ORIGINS=new Set(['https://apigateway.greenteaplanet.com']);
+const API_ORIGINS=new Set(['https://apigateway.jumbula.com','https://apigateway.greenteaplanet.com','https://apigateway.aftersearch.com']);
 const FILTER_FIELDS=new Set(['activityId','age','grade','day','startDate','endDate','startTime','endTime','hasInPerson','hasOnline','addressName','address','subCategory','minimumPrice','maximumPrice','activityType','instructor','hasEarlyBird','hasMale','hasFemale','offset','limit']);
 function assertText(value,label,max=128){if(typeof value!=='string'||!value.trim()||value.length>max||/[\u0000-\u001f]/.test(value))throw new TypeError('Invalid '+label);return value.trim();}
 function validateFilter(filter={}){
