@@ -162,30 +162,3 @@ export const jumbulaSearchTool={
   }
  }
 };
-},
-    currency:{type:'string',pattern:'^[A-Z]{3}$'},
-    clearFilters:{type:'array',items:{type:'string',enum:['activity','day','maxPrice']},uniqueItems:true}
-   },
-   required:['age'],
-   dependentRequired:{maxPrice:['currency'],currency:['maxPrice']}
-  }
- }
-};
-},
-    currency:{type:'string',pattern:'^[A-Z]{3}$'},
-    clearFilters:{type:'array',items:{type:'string',enum:['activity','day','maxPrice']},uniqueItems:true}
-   },
-   required:['age'],
-   dependentRequired:{maxPrice:['currency'],currency:['maxPrice']}
-  }
- }
-};
-},
-    currency:{type:'string',pattern:'^[A-Z]{3}$'},
-    clearFilters:{type:'array',items:{type:'string',enum:['activity','day','maxPrice']},uniqueItems:true}
-   },
-   required:['age'],
-   dependentRequired:{maxPrice:['currency'],currency:['maxPrice']}
-  }
- }
-};
