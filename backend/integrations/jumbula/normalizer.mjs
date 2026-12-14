@@ -131,6 +131,7 @@ function mapSessions(response,receivedAt,diagnostics){
   const sessionField=readValue(row,'session',SESSIONS_ENDPOINT,pointer,receivedAt);
   if(sessionField.value!==null&&!Array.isArray(sessionField.value)){
    diagnostics.push({code:'invalid_session_collection',endpoint:SESSIONS_ENDPOINT,jsonPointer:pointer+'/session'});
+   byActivity.set(row.activityId,null);
    fieldProvenanceByActivity.set(row.activityId,provenance('invalid',SESSIONS_ENDPOINT,pointer+'/session',receivedAt));
    return;
   }
@@ -294,7 +295,6 @@ function mapActivity(row,index,tenant,sessionsData,receivedAt,diagnostics){
  if(isExpired.value===true||isFrozen.value===true||eligible==='Disable'||eligible==='Expired'||eligible==='Frozen')recommendationState='unavailable';
  else if(eligible==='WaitList')recommendationState='waitlist';
  else if(eligible==='Regular'&&isExpired.value===false&&isFrozen.value===false)recommendationState='eligible';
- const businessName=readNestedString(row,'business','name',ACTIVITY_ENDPOINT,pointer,receivedAt,{max:300});
  const timezone=readNestedString(row,'business','timeZone',ACTIVITY_ENDPOINT,pointer,receivedAt,{max:80});
  const locationField=readValue(row,'location',ACTIVITY_ENDPOINT,pointer,receivedAt);
  let location=null;
