@@ -120,8 +120,8 @@ export function discoverJumbula({catalog,criteria={}}){
    reasons
   };
   if(hardExclusions.length){excluded.push({...result,exclusionReasons:hardExclusions.map(c=>c.reason)});continue;}
-  if(checks.some(c=>c.state==='waitlist')){waitlist.push(result);continue;}
   if(unknown.length){needsConfirmation.push({...result,unknowns:unknown.map(c=>c.reason)});continue;}
+  if(checks.some(c=>c.state==='waitlist')){waitlist.push(result);continue;}
   matches.push(result);
  }
  return {
