@@ -157,3 +157,12 @@ TESTED: commit `670b065a8a0d495de4df5c65116368d442ad76d8`, GitHub Actions run ht
 The inference quota reservation now occurs only after a successful QA catalog snapshot and only when at least one catalog category hint exists. Empty catalog responses return a clarification without calling the model or consuming inference quota. The inference reservation remains separate from the five-unit QA upstream reservation. Added regression coverage for this ordering and the empty-category path.
 
 Owner confirmed the Razi Club pilot is Business-owned, directly assigned to one Activity (not a Group), published/visible, test-data-only QA, and approved for independent headless read-only QA catalog access. The exact WebConnect GUID is intentionally excluded from the public repository. These owner confirmations do not verify Cloudflare runtime configuration or authorize Production, registration, payment or live AI inference.
+
+
+## Guarded private QA deployment helper — final CI (2026-12-14)
+
+Implemented `scripts/deploy-private-qa.ps1` and set `keep_vars = true` in `wrangler.ai-test.toml`. The script refuses to run unless the worktree is clean, the Git remote is the expected repository, the config targets exactly `activity-registration-agent-ai-test`, AI and QA remain disabled in checked-in config, and Dashboard variables are preserved. It pins Wrangler 4.102.0, displays `wrangler whoami`, requires the operator to confirm the Cloudflare account, and requires a separate exact deployment confirmation. Existing Cloudflare secrets are preserved by Wrangler deployments; no secret value is stored in Git.
+
+TESTED: commit `95a940acbc8bce71d8ce36fabafe8db0400e4b85`, GitHub Actions run https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49310807770 completed successfully. Actual logs: 145/145 Node tests passed; 8/8 Chromium tests passed; both Wrangler 4.102.0 dry-run builds passed.
+
+The script was not executed against Cloudflare. No deployment, live QA request, live AI inference, registration, payment or Production access occurred.
