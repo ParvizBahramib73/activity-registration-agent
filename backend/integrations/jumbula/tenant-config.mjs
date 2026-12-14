@@ -3,7 +3,7 @@ const ENVIRONMENTS={
  qa:{apiBaseUrl:'https://apigateway.greenteaplanet.com',familyHubOrigin:'https://family.greenteaplanet.com'},
  development:{apiBaseUrl:'https://apigateway.aftersearch.com',familyHubOrigin:'https://family.aftersearch.com'}
 };
-const GUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const GUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DOMAIN=/^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/i;
 export function resolveJumbulaTenantConfig(tenantKey,serializedConfig){
  if(typeof tenantKey!=='string'||!/^[a-z0-9][a-z0-9-]{0,39}$/.test(tenantKey))throw new TypeError('Invalid tenant key');
