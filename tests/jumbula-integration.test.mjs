@@ -59,3 +59,12 @@ test('caps response size before parsing JSON',async()=>{
  const c=new JumbulaWebConnectClient({baseUrl:'https://apigateway.greenteaplanet.com',webConnectId:'abc',getAccessToken:async()=>'x'.repeat(32),maxResponseBytes:1024,fetchImpl:async()=>new Response(' '.repeat(2048),{headers:{'Content-Type':'application/json'}})});
  await assert.rejects(c.getFilters(),/too large/);
 });
+
+test('allows only the three source-confirmed API environments',()=>{
+ for(const baseUrl of ['https://apigateway.jumbula.com','https://apigateway.greenteaplanet.com','https://apigateway.aftersearch.com']){
+  assert.doesNotThrow(()=>new JumbulaWebConnectClient({baseUrl,webConnectId:'abc',getAccessToken:async()=>'x'.repeat(32),fetchImpl:async()=>json({ok:true})}));
+ }
+ for(const baseUrl of ['http://apigateway.jumbula.com','https://apigateway.example.com','https://apigateway.jumbula.com.attacker.test']){
+  assert.throws(()=>new JumbulaWebConnectClient({baseUrl,webConnectId:'abc',getAccessToken:async()=>'x'.repeat(32),fetchImpl:async()=>json({ok:true})}));
+ }
+});
