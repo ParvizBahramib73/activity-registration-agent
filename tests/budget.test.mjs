@@ -40,3 +40,14 @@ test('invalid route, method or browser origin cannot reserve inference',async()=
  assert.equal(await authorizeInference(new Request('https://demo.example/api/demo/brightkids/chat',{method:'POST',headers:{...auth,Origin:'https://demo.example'}}),env),true);
  assert.equal(calls,1);
 });
+
+test('Jumbula snapshots reserve four upstream reads atomically per tenant',async()=>{
+ let state;
+ const storage={transaction:async fn=>fn({get:async()=>state,put:async(k,v)=>{state=v;}})};
+ const makeRequest=(units=4)=>new Request('https://budget.internal/reserve-jumbula',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tenantKey:'demo-club',units})});
+ const budget=new InferenceBudget({storage});
+ assert.equal((await budget.fetch(makeRequest(1))).status,400);
+ for(let i=0;i<5;i++)assert.equal((await budget.fetch(makeRequest())).status,204);
+ assert.equal(state.perMinute,20);assert.equal(state.daily,20);
+ assert.equal((await budget.fetch(makeRequest())).status,429);
+});
