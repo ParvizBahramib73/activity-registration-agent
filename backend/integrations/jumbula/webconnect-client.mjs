@@ -58,5 +58,5 @@ export class JumbulaWebConnectClient{
  async getConfiguration(){await this.#assertWidgetActive();return this.#request('/WebConnects/'+this.webConnectId+'/GetConfigurationSetting');}
  getFilters(){return this.#request('/WebConnects/'+this.webConnectId+'/GetWebConnectFilter');}
  async searchActivities(filter={}){const safeFilter=validateWebConnectFilter(filter);await this.#assertWidgetActive();return this.#request('/WebConnects/'+this.webConnectId+'/GetWebConnectActivities','POST',{filter:safeFilter});}
- async getActivitySessions(filter={}){const safeFilter=validateFilter(filter);await this.#assertWidgetActive();return this.#request('/WebConnects/'+this.webConnectId+'/GetWebConnectActivitiesSessions','POST',{filter:safeFilter});}
+ async getActivitySessions(filter={}){const safeFilter=validateWebConnectFilter(filter);await this.#assertWidgetActive();return this.#request('/WebConnects/'+this.webConnectId+'/GetWebConnectActivitiesSessions','POST',{filter:safeFilter});}
 }
