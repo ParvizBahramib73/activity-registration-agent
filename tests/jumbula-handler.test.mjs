@@ -86,7 +86,7 @@ test('per-tenant read budget has bounded minute and daily caps',()=>{
 test('Jumbula QA console has no external scripts or persistent token storage',async()=>{
  const html=await readFile(new URL('../apps/demo/jumbula-console.html',import.meta.url),'utf8');
  assert.match(html,/type="password"/);assert.match(html,/token\.value=''/);
- assert.doesNotMatch(html,/<script[^>]+src=/i);assert.doesNotMatch(html,/localStorage|sessionStorage/);
+ assert.doesNotMatch(html,/<script[^>]+src=/i);assert.doesNotMatch(html,/localStorage|sessionStorage/);\n assert.match(html,/recommendations/);assert.match(html,/maxPrice/);assert.match(html,/currency/);
 });
 
 test('private recommendations route applies deterministic criteria to normalized Jumbula data',async()=>{
