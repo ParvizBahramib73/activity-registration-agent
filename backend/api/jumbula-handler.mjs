@@ -32,7 +32,7 @@ export function createJumbulaHandler({fetchImpl=globalThis.fetch}={}){
   let body;try{body=await readJson(request);}catch{return json({error:'Invalid or oversized request'},400);}
   if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>match[2]==='activities'?!['filter'].includes(k):!['filter','criteria'].includes(k)))return json({error:'Invalid request'},400);
   let tenant;try{tenant=resolveJumbulaTenantConfig(match[1],env.JUMBULA_TENANT_MAP);}catch{return json({error:'Tenant is not provisioned for QA'},404);}
-  let filter,criteria;try{filter=validateWebConnectFilter(body.filter??{});if(match[2]==='recommendations')criteria=validateJumbulaCriteria(body.criteria??{});}catch{return json({error:'Invalid catalog filter or recommendation criteria'},400);}
+  let filter,criteria;try{filter=validateWebConnectFilter(body.filter??{});if(match[2]==='recommendations'){criteria=validateJumbulaCriteria(body.criteria??{});if(criteria.age===undefined)throw new TypeError('Child age is required for recommendations');}}catch{return json({error:'Invalid catalog filter or recommendation criteria'},400);}
   if(!await reserveTenantRead(env,tenant.tenantKey))return json({error:'QA read budget unavailable or exhausted'},429);
   try{
    const client=new JumbulaWebConnectClient({baseUrl:tenant.apiBaseUrl,webConnectId:tenant.webConnectId,fetchImpl});
