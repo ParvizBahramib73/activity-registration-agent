@@ -33,6 +33,8 @@ test('GitHub deployment workflow is manual, branch-guarded and targets only the 
  assert.match(workflow,/activity-registration-agent-ai-test/);
  assert.match(workflow,/CLOUDFLARE_API_TOKEN/);
  assert.match(workflow,/CLOUDFLARE_ACCOUNT_ID/);
+ assert.match(workflow,/183c64b1a03661d51722dcff19e8d9e9/);
+ assert.match(workflow,/GITHUB_REF/);
  assert.match(workflow,/wrangler deploy --config wrangler\.ai-test\.toml --keep-vars/);
  assert.match(workflow,/wrangler deploy --dry-run/);
  assert.match(workflow,/ENABLE_AI = "false"/);

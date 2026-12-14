@@ -91,7 +91,7 @@ Do not treat the owner confirmations as proof that the Cloudflare Worker has the
 
 Catalog-grounded AI intent is implemented and CI-verified. For a valid parent message, the Worker first obtains and normalizes one QA snapshot, derives up to 40 sanitized category labels, then calls Workers AI with only those labels, the latest parent message and validated preference context. The tool schema restricts activity selection to current catalog labels. Deterministic matching uses the same snapshot. Missing/ambiguous age is clarified before AI or Jumbula calls. Unsupported categories return a clarification and preserve validated context.
 
-This does **not** authorize a live model call or a Worker deployment. AI and QA flags remain false in checked-in configuration. The Razi candidate remains blocked: Business-vs-Partner ownership, effective assignments, activity publication/synthetic provenance and API-owner approval are still unknown. Do not add it to the tenant map or call the Gateway until the QA owner supplies the required evidence and approval.
+This does **not** authorize a live model call. The owner has now confirmed the Razi Club pilot prerequisites and approved independent headless read-only QA catalog access. The private Worker still requires a controlled deployment and post-deployment verification. AI remains disabled until a separate live-inference approval is recorded.
 
 
 ## Age clarification guard
@@ -99,25 +99,11 @@ This does **not** authorize a live model call or a Worker deployment. AI and QA 
 Natural-language intent preview requires an explicit child age from 0 through 18. Missing age, multiple different ages, or an explicit age outside this range returns a clarification before the model or Jumbula catalog is called. This prevents an invalid correction from silently reusing a previously stored age. English numeric and common word-form phrasing are covered by regression tests; this is not yet a multilingual/Persian numeral parser.
 
 
-## Controlled private Worker deployment
-
-The reviewed Phase B branch includes `scripts/deploy-private-qa.ps1`. From the existing repository root on Windows, fetch the approved branch into a separate detached worktree and run the script there. The script checks the repository, clean worktree, exact Worker name, pinned Wrangler version, `keep_vars=true`, and AI-disabled source config. It displays `wrangler whoami` and requires the operator to confirm the account and type a second explicit deployment confirmation. It deploys only `activity-registration-agent-ai-test` using `wrangler.ai-test.toml`; it does not target Jumbula Master/Production. Dashboard variables are preserved, and existing secrets are not deleted by deployment. 
-
-Example from the existing repository root in PowerShell:
-
-```powershell
-git fetch origin; git worktree add --detach ..\parent-agent-qa-test origin/feat/parent-agent-phase-b-verify; if ($LASTEXITCODE -ne 0) { throw "Worktree creation failed" }; Push-Location ..\parent-agent-qa-test; try { .\scripts\deploy-private-qa.ps1 } finally { Pop-Location }
-```
-
-Do not run the script from the original worktree. It stops on a dirty worktree, wrong repository, wrong Worker config, account mismatch or missing explicit confirmation. After deployment, verify the new version in Cloudflare Deployments before the read-only catalog smoke. AI stays disabled. 
-
-
 ## GitHub-native deployment (recommended when the repository is not cloned locally)
 
 A manual GitHub Actions workflow is available at `.github/workflows/deploy-private-qa.yml`. It checks out only `feat/parent-agent-phase-b-verify`, requires the manual input `confirm_deploy=yes`, verifies the exact private Worker name, `keep_vars=true`, AI-disabled source configuration and absence of a Production Jumbula origin, runs Node and Chromium regression tests, performs a Wrangler dry-run, then deploys only `activity-registration-agent-ai-test` with Dashboard variables preserved.
 
-Before the first run, add two GitHub Actions repository secrets:
-- `CLOUDFLARE_API_TOKEN`: a Cloudflare API token restricted to the target account and Workers Scripts edit/deploy permissions, plus account read permission required by Wrangler.
-- `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account ID that owns `activity-registration-agent-ai-test`.
+Before the first run, add **one** GitHub Actions repository secret:
+- `CLOUDFLARE_API_TOKEN`: create a dedicated Cloudflare API token for this deployment. Prefer the new **Editor** role scoped to the single `activity-registration-agent-ai-test` Worker, plus **Account Settings: Read** for Wrangler identity/account discovery. If the account UI only offers legacy permissions, use **Workers Scripts: Write** and **Account Settings: Read**, scoped to this account. Do not grant Zone, DNS, KV, R2, billing, user-write or Global API Key permissions. Cloudflare documents that deploying an existing Worker requires Worker Editor; account Settings Read is used by Wrangler identity discovery. citeturn210464search1turn210464search2
 
-Do not use the Global API Key. Do not put either value in repository files, workflow inputs, issues, PR comments or chat. Navigate to GitHub repository Settings → Secrets and variables → Actions → New repository secret. Then open Actions → Deploy private Parent Agent QA Worker → Run workflow, select branch `feat/parent-agent-phase-b-verify`, choose `yes` for the explicit confirmation, and run it. AI remains disabled and Dashboard variables/secrets are preserved. This is a manual deployment; it does not deploy on every push.
+The Cloudflare Account ID is already set in the workflow from the account ID shown in the dashboard URL; it is not a secret. Do not create a second secret for it. Do not use the Global API Key. Do not put the API token in repository files, workflow inputs, issues, PR comments or chat. Navigate to GitHub repository Settings → Secrets and variables → Actions → New repository secret and add `CLOUDFLARE_API_TOKEN`. Then open Actions → Deploy private Parent Agent QA Worker → Run workflow, select branch `feat/parent-agent-phase-b-verify`, choose `yes` for the explicit confirmation, and run it. AI remains disabled and Dashboard variables/secrets are preserved. This is a manual deployment; it does not deploy on every push.
