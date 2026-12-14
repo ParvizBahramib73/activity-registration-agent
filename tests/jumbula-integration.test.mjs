@@ -6,17 +6,32 @@ import {resolveJumbulaTenantConfig} from '../backend/integrations/jumbula/tenant
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json'}});
 const widget='123e4567-e89b-42d3-a456-426614174000';
 const base={baseUrl:'https://apigateway.greenteaplanet.com',webConnectId:widget,fetchImpl:async()=>json({ok:true})};
-test('four catalog operations are anonymous at Gateway: no bearer or cookies are sent',async()=>{
+test('catalog client sends no bearer/cookies and gates non-facet reads through active-widget check',async()=>{
  const calls=[];const c=new JumbulaWebConnectClient({...base,fetchImpl:async(url,init)=>{calls.push({url,init});return json({success:true,data:{result:[]}});}});
  await c.getConfiguration();await c.getFilters();await c.searchActivities({activityId:['act-1'],age:['8'],day:['Saturday'],minimumPrice:0,offset:0,limit:50});await c.getActivitySessions({activityId:['act-1']});
- assert.equal(calls.length,4);
+ assert.equal(calls.length,7);
  for(const call of calls){assert.equal(call.init.headers.Authorization,undefined);assert.equal(call.init.credentials,'omit');assert.equal(call.init.redirect,'error');}
- assert.equal(calls[0].init.method,'GET');
- assert.equal(calls[1].init.method,'GET');
- assert.equal(calls[2].init.method,'POST');
- assert.equal(calls[3].init.method,'POST');
- assert.equal(calls[2].url,'https://apigateway.greenteaplanet.com/v1/WebConnects/'+widget+'/GetWebConnectActivities');
- assert.deepEqual(JSON.parse(calls[2].init.body),{filter:{activityId:['act-1'],age:['8'],day:['Saturday'],minimumPrice:0,offset:0,limit:50}});
+ assert.deepEqual(calls.map(c=>c.init.method),['GET','GET','GET','GET','POST','GET','POST']);
+ assert.ok(calls[0].url.endsWith('/GetWebConnectFilter'));
+ assert.ok(calls[1].url.endsWith('/GetConfigurationSetting'));
+ assert.ok(calls[2].url.endsWith('/GetWebConnectFilter'));
+ assert.ok(calls[3].url.endsWith('/GetWebConnectFilter'));
+ assert.ok(calls[4].url.endsWith('/GetWebConnectActivities'));
+ assert.ok(calls[5].url.endsWith('/GetWebConnectFilter'));
+ assert.ok(calls[6].url.endsWith('/GetWebConnectActivitiesSessions'));
+ assert.deepEqual(JSON.parse(calls[4].init.body),{filter:{activityId:['act-1'],age:['8'],day:['Saturday'],minimumPrice:0,offset:0,limit:50}});
+});
+test('inactive widget preflight failure blocks activities, sessions and configuration reads',async()=>{
+ for(const operation of [
+  c=>c.getConfiguration(),
+  c=>c.searchActivities({age:['8']}),
+  c=>c.getActivitySessions({activityId:['act-1']})
+ ]){
+  const calls=[];const c=new JumbulaWebConnectClient({...base,fetchImpl:async(url,init)=>{calls.push({url,init});return json({error:'inactive'},400);}});
+  await assert.rejects(operation(c),/status 400/);
+  assert.equal(calls.length,1);
+  assert.ok(calls[0].url.endsWith('/GetWebConnectFilter'));
+ }
 });
 test('rejects unknown API origins, invalid widget GUIDs, malformed filters and unsafe pagination',()=>{
  assert.throws(()=>new JumbulaWebConnectClient({...base,baseUrl:'https://attacker.example'}),/origin/);
@@ -56,16 +71,18 @@ test('rejects unsafe FamilyHub hosts, domains and missing identifiers',()=>{
  {origin:'https://family.jumbula.com',bizDomain:'club',activityId:'a',activityType:''}
  ])assert.throws(()=>buildFamilyHubActivityUrl(args));
 });
-test('resolves only provisioned tenant keys to server-owned API and FamilyHub environments',()=>{
- const mapping=JSON.stringify({brightkids:{environment:'qa',webConnectId:widget,businessDomain:'brightkids-demo'}});
+test('resolves only explicitly approved QA business widgets from the server allowlist',()=>{
+ const mapping=JSON.stringify({brightkids:{environment:'qa',webConnectId:widget,businessDomain:'brightkids-demo',enabled:true,scopeType:'business',sandboxApproved:true}});
  const result=resolveJumbulaTenantConfig('brightkids',mapping);
- assert.deepEqual(result,{tenantKey:'brightkids',environment:'qa',webConnectId:widget,businessDomain:'brightkids-demo',apiBaseUrl:'https://apigateway.greenteaplanet.com',familyHubOrigin:'https://family.greenteaplanet.com'});
+ assert.deepEqual(result,{tenantKey:'brightkids',environment:'qa',webConnectId:widget,businessDomain:'brightkids-demo',enabled:true,scopeType:'business',sandboxApproved:true,apiBaseUrl:'https://apigateway.greenteaplanet.com',familyHubOrigin:'https://family.greenteaplanet.com'});
 });
-test('tenant resolver rejects user-controlled, unknown or malformed mappings',()=>{
- const mapping=JSON.stringify({brightkids:{environment:'qa',webConnectId:widget,businessDomain:'brightkids-demo'}});
+test('tenant resolver rejects user-controlled, unknown, inactive, unapproved, partner and production mappings',()=>{
+ const entry={environment:'qa',webConnectId:widget,businessDomain:'brightkids-demo',enabled:true,scopeType:'business',sandboxApproved:true};
+ const mapping=JSON.stringify({brightkids:entry});
  assert.throws(()=>resolveJumbulaTenantConfig('../brightkids',mapping));
  assert.throws(()=>resolveJumbulaTenantConfig('other',mapping),/not provisioned/);
  assert.throws(()=>resolveJumbulaTenantConfig('brightkids','not-json'));
- assert.throws(()=>resolveJumbulaTenantConfig('brightkids',JSON.stringify({brightkids:{environment:'production',webConnectId:'not-guid',businessDomain:'demo'}})));
- assert.throws(()=>resolveJumbulaTenantConfig('brightkids',JSON.stringify({brightkids:{environment:'qa',webConnectId:widget,businessDomain:'demo',apiBaseUrl:'https://attacker.test'}})));
+ for(const patch of [{enabled:false},{sandboxApproved:false},{scopeType:'partner'},{environment:'production'},{webConnectId:'not-guid'},{businessDomain:'../evil'},{apiBaseUrl:'https://attacker.test'}]){
+  assert.throws(()=>resolveJumbulaTenantConfig('brightkids',JSON.stringify({brightkids:{...entry,...patch}})));
+ }
 });
