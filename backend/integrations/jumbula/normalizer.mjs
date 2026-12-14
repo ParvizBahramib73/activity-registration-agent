@@ -1,3 +1,4 @@
+import {buildFamilyHubActivityUrl} from './familyhub-url.mjs';
 const ACTIVITY_ENDPOINT='GetWebConnectActivities';
 const SESSIONS_ENDPOINT='GetWebConnectActivitiesSessions';
 const CONFIG_ENDPOINT='GetConfigurationSetting';
@@ -85,7 +86,7 @@ function validOpaqueId(value){
  return typeof value==='string'&&value.trim().length>0&&value.length<=128&&!/[\u0000-\u001f/\\]/.test(value);
 }
 function mapRestriction(restriction,endpoint,pointer,receivedAt,fieldProvenance){
- const raw=readValue({restriction},'restriction',endpoint,pointer,receivedAt);
+ const raw=restriction===undefined?{value:null,provenance:provenance('missing',endpoint,pointer+'/restriction',receivedAt)}:restriction===null?{value:null,provenance:provenance('explicitNull',endpoint,pointer+'/restriction',receivedAt)}:{value:restriction,provenance:provenance('observed',endpoint,pointer+'/restriction',receivedAt)};
  if(!isObject(restriction))return {minAge:null,maxAge:null,source:raw.value,provenance:raw.provenance};
  const ageType=readString(restriction,'ageType',endpoint,pointer+'/restriction',receivedAt,{max:80});
  const minAge=readInteger(restriction,'minimumAge',endpoint,pointer+'/restriction',receivedAt);
@@ -179,7 +180,7 @@ function mapFilters(response,receivedAt){
  if(response===undefined||response===null)return {value:null,provenance:provenance(response===null?'explicitNull':'missing',FILTERS_ENDPOINT,'/data',receivedAt)};
  const data=readEnvelope(response,FILTERS_ENDPOINT);
  const filters=data.filters;
- if(filters!==null&&!isObject(filters))throw new JumbulaContractError('filters must be an object or null',FILTERS_ENDPOINT);
+ if(filters!==undefined&&filters!==null&&!isObject(filters))throw new JumbulaContractError('filters must be an object or null',FILTERS_ENDPOINT);
  const filter=filters?.filter;
  if(filter!==undefined&&filter!==null&&!isObject(filter))throw new JumbulaContractError('filters.filter must be an object or null',FILTERS_ENDPOINT);
  const availableViews=readValue(data,'availableViews',FILTERS_ENDPOINT,'/data',receivedAt);
@@ -340,21 +341,21 @@ export function normalizeJumbulaCatalog({tenant,activitiesResponse,sessionsRespo
   else{
    if(result.item.familyHubUrl){
     try{
-     const {buildFamilyHubActivityUrl}=globalThis.__unusedFamilyHubBuilder??{};
-     // URL construction is performed below using the same allowlisted helper import.
-    }catch{}
+     result.item.familyHubUrl=buildFamilyHubActivityUrl({
+      origin:tenant.familyHubOrigin,
+      bizDomain:result.item.familyHubUrl.businessDomain,
+      activityId:result.item.familyHubUrl.activityId,
+      activityType:result.item.familyHubUrl.activityType
+     });
+    }catch{
+     result.item.familyHubUrl=null;
+     result.item.fieldProvenance.familyHubUrl=provenance('invalid','FamilyHub URL builder','/familyHubUrl',at);
+     diagnostics.push({code:'familyhub_url_not_buildable',endpoint:ACTIVITY_ENDPOINT,jsonPointer:'/data/result/'+index});
+    }
    }
    items.push(result.item);
   }
  });
- for(const item of items){
-  if(item.familyHubUrl){
-   const {buildFamilyHubActivityUrl}=globalThis.__unusedFamilyHubBuilder??{};
-   if(typeof buildFamilyHubActivityUrl==='function'){
-    item.familyHubUrl=buildFamilyHubActivityUrl({origin:tenant.familyHubOrigin,bizDomain:item.familyHubUrl.businessDomain,activityId:item.familyHubUrl.activityId,activityType:item.familyHubUrl.activityType});
-   }else item.familyHubUrl=null;
-  }
- }
  const pagination={
   totalCount:readInteger(activityData,'totalCount',ACTIVITY_ENDPOINT,'/data',at).value,
   pageCount:readInteger(activityData,'pageCount',ACTIVITY_ENDPOINT,'/data',at).value,
