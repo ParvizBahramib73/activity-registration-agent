@@ -102,3 +102,13 @@ test('invalid catalog input fails closed',()=>{
  assert.throws(()=>discoverJumbula({catalog:null}));
  assert.throws(()=>discoverJumbula({catalog:{items:{}}}));
 });
+
+test('waitlist is not promoted when a requested constraint remains unknown',()=>{
+ const item={...base,recommendationState:'waitlist',minAge:null,maxAge:null,sourceMetadata:{rawRestriction:null}};
+ const result=discoverJumbula({catalog:catalog([item]),criteria:{age:8}});
+ assert.equal(result.waitlist.length,0);assert.equal(result.needsConfirmation.length,1);
+});
+test('budget requires exact currency and full maximum tuition within the cap',()=>{
+ const result=discoverJumbula({catalog:catalog([{...base,price:{minimum:'100',maximum:'150'}}]),criteria:{maxPrice:'150.00',currency:'USD'}});
+ assert.equal(result.matches.length,1);
+});
