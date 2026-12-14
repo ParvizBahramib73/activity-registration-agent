@@ -38,7 +38,7 @@ function explicitAgeHint(message){
  const wordPattern=/\b(?:age|aged)\s+(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\b|\b(?:he|she|they|my child|my son|my daughter)\s+(?:is|are|'s)\s+(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\b|\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\s*[- ]?year[- ]old\b/ig;
  for(const match of message.matchAll(wordPattern)){const word=match[1]??match[2]??match[3];if(AGE_WORDS.has(word.toLowerCase()))matches.push(AGE_WORDS.get(word.toLowerCase()));}
  const unique=[...new Set(matches)];
- return unique.length===1?unique[0]:undefined;
+ return unique.length>1?{ambiguous:true}:{age:unique.length===1?unique[0]:undefined};
 }
 function getCatalogCategoryHints(catalog){
  const values=[];
@@ -72,8 +72,9 @@ export function createJumbulaHandler({fetchImpl=globalThis.fetch}={}){
    if(match[2]==='recommendations'&&body.message!==undefined){
     if(typeof body.message!=='string'||!body.message.trim()||body.message.length>500)return json({error:'Invalid parent message'},400);
     previous=validateJumbulaCriteria(body.previousCriteria??{});
-    const detectedAge=explicitAgeHint(body.message);
-    const seeded={...previous,...(detectedAge===undefined?{}:{age:detectedAge})};
+    const ageHint=explicitAgeHint(body.message);
+    if(ageHint.ambiguous)return json({status:'needs_input',prompt:'I noticed more than one child age. Which child should I use for this search?',criteria:previous});
+    const seeded={...previous,...(ageHint.age===undefined?{}:{age:ageHint.age})};
     if(seeded.age===undefined)return json({status:'needs_input',prompt:'How old is your child?',criteria:previous});
     if(env.ENABLE_AI!=='true'||!env.AI)return json({error:'AI intent extraction is disabled'},503);
     if(!await reserveJumbulaInference(env))return json({error:'AI inference budget unavailable or exhausted'},429);

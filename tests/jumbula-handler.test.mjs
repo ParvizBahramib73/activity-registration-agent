@@ -208,8 +208,10 @@ test('explicit age words are accepted but ambiguous or absent age asks before ca
  const e=env({ENABLE_AI:'true',AI:{run:async()=>{aiCalls++;return {};}}});
  const noAge=await handler(request({endpoint:'recommendations',body:{message:'Find swimming classes.'}}),e);
  const wordAge=await handler(request({endpoint:'recommendations',body:{message:'My nine-year-old wants swimming.'}}),e);
- const noAgeBody=await noAge.json();
+ const ambiguousAge=await handler(request({endpoint:'recommendations',body:{message:'My 8-year-old and 10-year-old both want soccer.',previousCriteria:{age:8}}}),e);
+ const noAgeBody=await noAge.json();const ambiguousBody=await ambiguousAge.json();
  assert.equal(noAge.status,200);assert.equal(noAgeBody.status,'needs_input');assert.equal(wordAge.status,200);
+ assert.equal(ambiguousAge.status,200);assert.equal(ambiguousBody.status,'needs_input');assert.match(ambiguousBody.prompt,/more than one child age/);
  assert.equal(aiCalls,1);assert.equal(upstream,5);
 });
 
