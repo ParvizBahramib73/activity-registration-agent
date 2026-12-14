@@ -49,3 +49,13 @@ test('rejects missing identifiers, unapproved host and unsafe domain',()=>{
  {origin:'https://family.jumbula.com',bizDomain:'club',activityId:'a',activityType:''},
  ])assert.throws(()=>buildFamilyHubActivityUrl(args));
 });
+
+test('rejects unsafe API base paths and malformed bearer tokens',async()=>{
+ const base={baseUrl:'https://apigateway.greenteaplanet.com',webConnectId:'abc',getAccessToken:async()=>'x'.repeat(32),fetchImpl:async()=>json({ok:true})};
+ assert.throws(()=>new JumbulaWebConnectClient({...base,baseUrl:'https://apigateway.greenteaplanet.com/untrusted'}));
+ await assert.rejects(new JumbulaWebConnectClient({...base,getAccessToken:async()=>'Bearer '+'x'.repeat(32)}).getFilters(),/token unavailable/);
+});
+test('caps response size before parsing JSON',async()=>{
+ const c=new JumbulaWebConnectClient({baseUrl:'https://apigateway.greenteaplanet.com',webConnectId:'abc',getAccessToken:async()=>'x'.repeat(32),maxResponseBytes:1024,fetchImpl:async()=>new Response(' '.repeat(2048),{headers:{'Content-Type':'application/json'}})});
+ await assert.rejects(c.getFilters(),/too large/);
+});
