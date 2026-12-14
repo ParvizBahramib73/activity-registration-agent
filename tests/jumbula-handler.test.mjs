@@ -67,8 +67,10 @@ test('per-tenant read budget has bounded minute and daily caps',()=>{
  for(let i=0;i<JUMBULA_MINUTE_LIMIT;i++){state=reserveJumbulaRead(state,now);assert.ok(state);}
  assert.equal(reserveJumbulaRead(state,now),null);
  now+=60000;state=reserveJumbulaRead(state,now);assert.ok(state);
- for(let i=1;i<JUMBULA_DAILY_LIMIT;i++)state=reserveJumbulaRead(state,now);
- assert.equal(reserveJumbulaRead(state,now),null);
+ const day=Math.floor(now/86400000),minute=Math.floor(now/60000);
+ const almostFull={day,minute,daily:JUMBULA_DAILY_LIMIT-1,perMinute:0};
+ const finalSlot=reserveJumbulaRead(almostFull,now);assert.equal(finalSlot.daily,JUMBULA_DAILY_LIMIT);
+ assert.equal(reserveJumbulaRead(finalSlot,now),null);
  assert.ok(JUMBULA_DAILY_LIMIT>JUMBULA_MINUTE_LIMIT);
 });
 test('Jumbula QA console has no external scripts or persistent token storage',async()=>{
