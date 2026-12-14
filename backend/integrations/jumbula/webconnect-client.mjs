@@ -23,22 +23,27 @@ function validateFilter(filter={}){
  return result;
 }
 export class JumbulaWebConnectClient{
- constructor({baseUrl,webConnectId,getAccessToken,fetchImpl=globalThis.fetch,timeoutMs=10000}){
+ constructor({baseUrl,webConnectId,getAccessToken,fetchImpl=globalThis.fetch,timeoutMs=10000,maxResponseBytes=1048576}){
   const base=new URL(assertText(baseUrl,'API base URL',300));
-  if(base.protocol!=='https:'||!API_ORIGINS.has(base.origin)||base.search||base.hash||base.username||base.password)throw new TypeError('Unapproved Jumbula API origin');
+  if(base.protocol!=='https:'||!API_ORIGINS.has(base.origin)||!['/','/v1'].includes(base.pathname)||base.search||base.hash||base.username||base.password)throw new TypeError('Unapproved Jumbula API origin');
   if(typeof getAccessToken!=='function'||typeof fetchImpl!=='function')throw new TypeError('Missing token provider or fetch implementation');
+  if(!Number.isSafeInteger(timeoutMs)||timeoutMs<1000||timeoutMs>30000||!Number.isSafeInteger(maxResponseBytes)||maxResponseBytes<1024||maxResponseBytes>5*1024*1024)throw new TypeError('Invalid HTTP safety limits');
   this.base=base.origin+'/v1';
   this.webConnectId=encodeURIComponent(assertText(webConnectId,'WebConnect ID'));
-  this.getAccessToken=getAccessToken;this.fetchImpl=fetchImpl;this.timeoutMs=timeoutMs;
+  this.getAccessToken=getAccessToken;this.fetchImpl=fetchImpl;this.timeoutMs=timeoutMs;this.maxResponseBytes=maxResponseBytes;
  }
  async #request(path,method='GET',body){
   const token=await this.getAccessToken();
-  if(typeof token!=='string'||token.length<16||token.length>8192)throw new Error('Jumbula access token unavailable');
+  if(typeof token!=='string'||token.length<16||token.length>8192||token.trim()!==token||/[\\u0000-\\u0020]/.test(token))throw new Error('Jumbula access token unavailable');
   const response=await this.fetchImpl(this.base+path,{method,headers:{Accept:'application/json',Authorization:'Bearer '+token,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)}),redirect:'error',cache:'no-store',signal:AbortSignal.timeout(this.timeoutMs)});
   if(!response.ok)throw new Error('Jumbula API request failed with status '+response.status);
   const type=response.headers.get('content-type')??'';
   if(!type.toLowerCase().includes('application/json'))throw new Error('Unexpected Jumbula API content type');
-  try{return await response.json();}catch{throw new Error('Invalid Jumbula API JSON response');}
+  const declared=Number(response.headers.get('content-length'));
+  if(Number.isFinite(declared)&&declared>this.maxResponseBytes)throw new Error('Jumbula API response too large');
+  let bytes;try{bytes=new Uint8Array(await response.arrayBuffer());}catch{throw new Error('Unable to read Jumbula API response');}
+  if(bytes.byteLength>this.maxResponseBytes)throw new Error('Jumbula API response too large');
+  try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{throw new Error('Invalid Jumbula API JSON response');}
  }
  getConfiguration(){return this.#request('/WebConnects/'+this.webConnectId+'/GetConfigurationSetting');}
  getFilters(){return this.#request('/WebConnects/'+this.webConnectId+'/GetWebConnectFilter');}
