@@ -59,7 +59,7 @@ test('weekday matches a listed recurring schedule',()=>{
 });
 test('session weekday can be derived only with a valid IANA time zone',()=>{
  const item={...base,schedules:[],sessions:[{sessionId:'s1',startUtc:'2031-01-04T17:00:00.000Z'}],timezone:'America/Chicago'};
- const result=discoverJumbula({catalog:catalog([item]),criteria:{day:'Sunday'}});
+ const result=discoverJumbula({catalog:catalog([item]),criteria:{day:'Saturday'}});
  assert.equal(result.matches.length,1);
 });
 test('unknown weekday data requires confirmation and is not claimed as a match',()=>{
