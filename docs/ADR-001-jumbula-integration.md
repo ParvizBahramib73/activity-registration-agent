@@ -73,15 +73,16 @@ Only the tenant key is selected by a fixed route. Widget GUID, business domain a
 
 
 ## QA candidate found in dashboard — 2026-12-14
-The user-provided read-only dashboard investigation reports **Parviz test** under **Razi club**, displayed Active with one assignment.
-- **CONFIRMED:** The embed's `webConnectKey` is the persisted `WebConnect.Id`. The rendered embed value matched the ID in the authenticated Dashboard instructions route. The value is redacted and is not stored in this public repository.
+The user-provided read-only dashboard investigations report **Parviz test** under **Razi club**, displayed Active with one assignment.
+- **CONFIRMED:** The embed's `webConnectKey` is the persisted `WebConnect.Id`; the rendered embed value matched the ID in the authenticated Dashboard instructions route. The actual GUID is redacted and not stored in this public repository.
 - **CONFIRMED:** The four catalog endpoints accept that same GUID directly as `{id}` in `/v1/WebConnects/{id}/...`; no key-to-ID exchange operation exists in the reviewed Andromeda flow.
 - **CONFIRMED:** `bizDomainName` is used for browser anonymous-token activation and as a FamilyHub fallback when the activity has no business domain. It is not part of the catalog database lookup; the API route uses the GUID alone.
-- **UNKNOWN:** persisted `BusinessId`, `PartnerId` and owner type. The instructions page only combines route values to build the embed and does not attest ownership.
-- **UNKNOWN:** assignment mode, activity ID/name/type, publication/active validity, owning business and synthetic provenance. A count of one may represent a direct activity or group membership.
-- **UNKNOWN:** independent headless Worker approval. `AllowAnonymous` describes gateway behavior, not authorization for this separate consumer.
-- **OBSERVED:** the row's unlabeled action opened a delete confirmation; the user dismissed it without confirming. No change was saved and the widget remained Active.
-The GUID/key identity ambiguity is resolved, but the candidate must NOT be added to the Worker tenant allowlist or used for a headless request until ownership, assigned activity provenance/publication and API-owner approval are verified. The public repository intentionally does not store the actual key.
+- **CONFIRMED:** The Dashboard assignment count is plain display text, not a link or button. No detail action was exposed in the inspected row. No editor, unlabeled action, deletion dialog or mutation action was used in the later inspection.
+- **CONFIRMED from source:** The authenticated management `GET /WebConnects/{id}` operation requires authentication and WebsiteCreator/View WebConnect permission. Its DTO returns configured direct activity and group ID/name references, widget status, AllActivities and AllGroups flags. The assignment count is computed from group activity counts plus deduplicated direct activities, so a count of one does not prove one direct activity.
+- **UNKNOWN:** persisted `BusinessId`, `PartnerId` and owner type. The management DTO does not expose these fields.
+- **UNKNOWN:** effective group members, activity type, owning business, publication/active/frozen/expired state and synthetic provenance. The management DTO does not provide these facts.
+- **UNKNOWN:** independent headless Worker approval. Azure DevOps searches for five specific phrases returned zero accessible work-item and wiki matches; this is a scoped negative search, not proof that no approval exists elsewhere.
+The candidate must NOT be added to the Worker tenant allowlist or used for a headless request until ownership, assignment/activity provenance and publication, synthetic status, and API-owner approval are verified. The public repository intentionally does not store the actual key.
 
 ## Required before wiring Phase A
 1. Obtain explicit API/product-owner approval for headless use of the four anonymous catalog routes from an independent Cloudflare Worker.
