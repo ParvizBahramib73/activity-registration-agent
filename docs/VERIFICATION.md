@@ -178,3 +178,10 @@ The manual deployment workflow was added to the default branch `master` via PR #
 The first PR CI run for commit `2112a6a0c78eb84d450906e91565ed868ccff0a1` failed one static test because it still expected the old direct Wrangler config command. The workflow had correctly moved to a generated private QA config that strips Dashboard-owned variables and preserves them with `keep_vars`; the test assertion was stale. Updated `tests/deployment-script.test.mjs` to assert the generated-config, token verification and pre/post QA settings checks.
 
 TESTED: commit `299f614d2124543963a65ba54b66d1930eaf05a6`, GitHub Actions run https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49339108916 completed successfully. Node: 146/146 passed; Chromium: 8/8 passed; Wrangler 4.102.0 preview and AI-test dry-run builds passed. The deployment workflow itself was not dispatched, and no Cloudflare deployment or live Jumbula request was performed.
+
+
+## Final pre-dispatch state (2026-12-14)
+
+TESTED: PR head `4b5454b4bb25dabcdd11136b8c305851c5052e2c`, GitHub Actions run https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49339592986 completed successfully. Node 146/146, Chromium 8/8, Wrangler preview and AI-test dry-runs all passed. The test code head `299f614d2124543963a65ba54b66d1930eaf05a6` was the preceding code commit; `4b5454b` adds documentation only.
+
+The latest Account API token deployment workflow is synchronized to `master` via PR #7 (merge `337d161931e0ca50b77d69d01edc3e786b3441b4`) and the Phase B branch. The master workflow uses Account token verification and the generated private QA deployment config, not `wrangler whoami`. No `workflow_dispatch` deployment has been run. Cloudflare Worker version remains unchanged; no live QA catalog smoke, live AI, registration, payment or Production access.

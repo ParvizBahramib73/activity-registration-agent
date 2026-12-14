@@ -112,3 +112,8 @@ The Cloudflare Account ID is already set in the workflow from the account ID sho
 ## Deployment workflow CI status
 
 The generated-config deployment workflow and its static regression tests now pass CI: 146/146 Node, 8/8 Chromium, and both Wrangler dry-runs (run 49339108916). The earlier failing run was caused by a stale test expectation, not a deploy or token failure. The manual deploy workflow has not yet been dispatched; no Cloudflare deployment has occurred.
+
+
+## Current handoff state — ready for manual dispatch
+
+The current Phase B branch has a successful CI run (49339592986): 146/146 Node, 8/8 Chromium, both Wrangler dry-runs passed. The updated Account API token workflow is synchronized on default branch `master` (PR #7 merged). The account token and GitHub repository secret are owner-reported as configured; their validity will be checked by the workflow itself. **Next step:** manually dispatch [Deploy private Parent Agent QA Worker](https://github.com/ParvizBahramib73/activity-registration-agent/actions/workflows/deploy-private-qa.yml) on branch `feat/parent-agent-phase-b-verify` with `confirm_deploy=yes`. Do not enable AI. If any check fails, stop before deploy and report the failed step. No Worker deploy has occurred yet.

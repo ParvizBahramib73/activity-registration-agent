@@ -96,3 +96,8 @@ The manual deploy workflow is now present on `master` (PR #5 merged) and the rev
 ## Deployment workflow test correction (2026-12-14)
 
 A single static assertion still referenced the former `wrangler.ai-test.toml` direct deploy command. Updated it to match the current generated private QA deployment config and account-token pre/post-verification workflow. Latest CI run 49339108916 on `299f614d2124543963a65ba54b66d1930eaf05a6`: 146/146 Node, 8/8 Chromium and both Wrangler dry-runs passed. No deployment dispatched.
+
+
+## Pre-dispatch final verification (2026-12-14)
+
+The latest feature branch head is `4b5454b4bb25dabcdd11136b8c305851c5052e2c`. GitHub Actions run 49339592986 passed: 146/146 Node, 8/8 Chromium, Wrangler preview dry-run and AI-test dry-run. The updated Account API-token manual deploy workflow was synchronized to default branch `master` via PR #7 (merge `337d161931e0ca50b77d69d01edc3e786b3441b4`). The workflow has not been manually dispatched; no Worker deployment or live Jumbula QA request has happened.
