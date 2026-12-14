@@ -23,3 +23,19 @@ test('private QA Wrangler config keeps dashboard variables and AI disabled by de
  assert.match(config,/^JUMBULA_QA_ENABLED = "false"$/m);
  assert.match(config,/^JUMBULA_TENANT_MAP = "\{\}"$/m);
 });
+
+
+test('GitHub deployment workflow is manual, branch-guarded and targets only the private QA Worker',async()=>{
+ const workflow=await readFile(new URL('../.github/workflows/deploy-private-qa.yml',import.meta.url),'utf8');
+ assert.match(workflow,/workflow_dispatch:/);
+ assert.match(workflow,/confirm_deploy/);
+ assert.match(workflow,/feat\/parent-agent-phase-b-verify/);
+ assert.match(workflow,/activity-registration-agent-ai-test/);
+ assert.match(workflow,/CLOUDFLARE_API_TOKEN/);
+ assert.match(workflow,/CLOUDFLARE_ACCOUNT_ID/);
+ assert.match(workflow,/wrangler deploy --config wrangler\.ai-test\.toml --keep-vars/);
+ assert.match(workflow,/wrangler deploy --dry-run/);
+ assert.match(workflow,/ENABLE_AI = "false"/);
+ assert.match(workflow,/JUMBULA_QA_ENABLED = "false"/);
+ assert.doesNotMatch(workflow,/apigateway\.jumbula\.com/);
+});

@@ -110,3 +110,14 @@ git fetch origin; git worktree add --detach ..\parent-agent-qa-test origin/feat/
 ```
 
 Do not run the script from the original worktree. It stops on a dirty worktree, wrong repository, wrong Worker config, account mismatch or missing explicit confirmation. After deployment, verify the new version in Cloudflare Deployments before the read-only catalog smoke. AI stays disabled. 
+
+
+## GitHub-native deployment (recommended when the repository is not cloned locally)
+
+A manual GitHub Actions workflow is available at `.github/workflows/deploy-private-qa.yml`. It checks out only `feat/parent-agent-phase-b-verify`, requires the manual input `confirm_deploy=yes`, verifies the exact private Worker name, `keep_vars=true`, AI-disabled source configuration and absence of a Production Jumbula origin, runs Node and Chromium regression tests, performs a Wrangler dry-run, then deploys only `activity-registration-agent-ai-test` with Dashboard variables preserved.
+
+Before the first run, add two GitHub Actions repository secrets:
+- `CLOUDFLARE_API_TOKEN`: a Cloudflare API token restricted to the target account and Workers Scripts edit/deploy permissions, plus account read permission required by Wrangler.
+- `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account ID that owns `activity-registration-agent-ai-test`.
+
+Do not use the Global API Key. Do not put either value in repository files, workflow inputs, issues, PR comments or chat. Navigate to GitHub repository Settings → Secrets and variables → Actions → New repository secret. Then open Actions → Deploy private Parent Agent QA Worker → Run workflow, select branch `feat/parent-agent-phase-b-verify`, choose `yes` for the explicit confirmation, and run it. AI remains disabled and Dashboard variables/secrets are preserved. This is a manual deployment; it does not deploy on every push.
