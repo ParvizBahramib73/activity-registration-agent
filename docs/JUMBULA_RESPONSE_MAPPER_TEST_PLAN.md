@@ -42,4 +42,4 @@ The supplied `JUMBULA_SYNTHETIC_RESPONSE_FIXTURES.json` explicitly labels all ca
 
 ## Latest CI evidence
 GitHub Actions run: https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49259416764
-Node tests: 85 passed, 0 failed. Browser and Cloudflare build jobs were still running when this document was created; final status must be taken from the completed workflow run.
+Node tests: 85 passed, 0 failed; Chromium browser tests: 8 passed; Cloudflare Wrangler preview and AI-test dry-run builds: both passed. The workflow completed successfully.
