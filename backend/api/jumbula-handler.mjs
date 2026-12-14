@@ -16,7 +16,7 @@ async function reserveTenantRead(env,tenantKey){
  try{
   const id=env.INFERENCE_BUDGET.idFromName('jumbula-read:'+tenantKey);
   const stub=env.INFERENCE_BUDGET.get(id);
-  const response=await stub.fetch('https://budget.internal/reserve-jumbula',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tenantKey})});
+  const response=await stub.fetch('https://budget.internal/reserve-jumbula',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tenantKey,units:4})});
   return response.status===204;
  }catch{return false;}
 }
