@@ -3,7 +3,7 @@ const ALLOWED=new Set(['age','activity','day','maxPrice','currency']);
 function fail(message='Invalid Jumbula discovery criteria'){throw new TypeError(message);}
 function isObject(value){return value!==null&&typeof value==='object'&&!Array.isArray(value);}
 function normalizeDecimal(value){
- if(typeof value!=='string'||!/^\d+(?:\.\d+)?$/.test(value))return null;
+ if(typeof value!=='string'||value.length>32||!/^\d+(?:\.\d+)?$/.test(value))return null;
  let [whole,fraction='']=value.split('.');
  fraction=fraction.replace(/0+$/,'');
  return {whole:whole.replace(/^0+(?=\d)/,''),fraction};
