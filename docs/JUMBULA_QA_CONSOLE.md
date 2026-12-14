@@ -14,14 +14,14 @@ A disabled-by-default, authenticated, read-only smoke-test route for an API-owne
 - Per-tenant read budget: 20 requests/minute and 200/day. Each console action fetches four upstream reads: GetWebConnectFilter first as the active-widget preflight, then GetConfigurationSetting, GetWebConnectActivities and GetWebConnectActivitiesSessions.
 - Request and response sizes are bounded; no CORS access is enabled.
 
-## Route
-`POST /api/internal/jumbula/{tenantKey}/activities`
+## Routes
+`POST /api/internal/jumbula/{tenantKey}/activities` returns the normalized catalog.
 
-Example body:
+`POST /api/internal/jumbula/{tenantKey}/recommendations` returns deterministic match, needs-confirmation, waitlist and excluded buckets. Example body:
 ```json
-{"filter":{"offset":0,"limit":50}}
+{"filter":{"offset":0,"limit":50},"criteria":{"age":8,"activity":"Swimming","day":"Saturday","maxPrice":"150.00","currency":"USD"}}
 ```
-The only accepted top-level body field is `filter`. Filter fields are checked against the source-discovered WebConnect filter allowlist.
+The activities route accepts only `filter`. The recommendations route accepts `filter` and `criteria`. Filter fields are checked against the source-discovered WebConnect filter allowlist. Criteria are independently validated; budget amount and currency must be supplied together.
 
 ## Provisioning — only after approval
 1. Confirm the API/product owner approves this independent Worker for headless QA catalog reads.
