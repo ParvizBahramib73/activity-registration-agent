@@ -3,7 +3,7 @@ const FILTER_FIELDS=new Set(['activityId','age','grade','day','startDate','endDa
 const ARRAY_FIELDS=new Set(['activityId','age','grade','day','addressName','address','subCategory','activityType','instructor']);
 const BOOLEAN_FIELDS=new Set(['hasInPerson','hasOnline','hasEarlyBird','hasMale','hasFemale']);
 const DATE_FIELDS=new Set(['startDate','endDate','startTime','endTime']);
-function assertText(value,label,max=128){if(typeof value!=='string'||!value.trim()||value.length>max||/[\\u0000-\\u001f]/.test(value))throw new TypeError('Invalid '+label);return value.trim();}
+function assertText(value,label,max=128){if(typeof value!=='string'||!value.trim()||value.length>max||/[\u0000-\u001f]/.test(value))throw new TypeError('Invalid '+label);return value.trim();}
 function validateFilter(filter={}){
  if(!filter||typeof filter!=='object'||Array.isArray(filter)||Object.keys(filter).some(k=>!FILTER_FIELDS.has(k)))throw new TypeError('Invalid WebConnect filter');
  const result={};
@@ -28,7 +28,7 @@ function validateFilter(filter={}){
 }
 function validateGuid(value,label){
  const text=assertText(value,label,64);
- if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(text))throw new TypeError('Invalid '+label);
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(text))throw new TypeError('Invalid '+label);
  return text;
 }
 export class JumbulaWebConnectClient{
