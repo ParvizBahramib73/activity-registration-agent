@@ -140,3 +140,25 @@ export function discoverJumbula({catalog,criteria={}}){
   availabilityDisclaimer:'Remaining seats and final registration eligibility are not established by this catalog. FamilyHub confirms current availability and eligibility during registration.'
  };
 }
+
+export const jumbulaSearchTool={
+ type:'function',
+ function:{
+  name:'search_jumbula_activities',
+  description:'Extract explicit child activity search criteria only. Age is required. Do not infer age, currency, activity, weekday or budget. A budget amount and ISO currency code must be provided together. Use clearFilters to remove an existing optional preference.',
+  parameters:{
+   type:'object',
+   additionalProperties:false,
+   properties:{
+    age:{type:'integer',minimum:0,maximum:18},
+    activity:{type:'string',maxLength:80},
+    day:{type:'string',enum:DAYS},
+    maxPrice:{type:'string',maxLength:32,pattern:'^\\\\d+(?:\\\\.\\\\d+)?$'},
+    currency:{type:'string',pattern:'^[A-Z]{3}$'},
+    clearFilters:{type:'array',items:{type:'string',enum:['activity','day','maxPrice']},uniqueItems:true}
+   },
+   required:['age'],
+   dependentRequired:{maxPrice:['currency'],currency:['maxPrice']}
+  }
+ }
+};
