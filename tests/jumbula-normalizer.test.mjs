@@ -128,3 +128,17 @@ test('missing business domain does not silently use the activity slug or tenant 
  assert.equal(item.businessDomain,null);assert.equal(item.familyHubUrl,null);
  assert.equal(item.fieldProvenance.businessDomain.state,'explicitNull');
 });
+
+test('preserves missing, explicit-null and empty session collections distinctly',()=>{
+ const missing=normalize(activity,{sessionsResponse:{success:true,data:{activitySession:[{activityId:activity.activityId}]}}}).items[0];
+ const explicitNull=normalize(activity,{sessionsResponse:{success:true,data:{activitySession:[{activityId:activity.activityId,session:null}]}}}).items[0];
+ const empty=normalize(activity,{sessionsResponse:{success:true,data:{activitySession:[{activityId:activity.activityId,session:[]}]}}}).items[0];
+ assert.equal(missing.sessions,null);assert.equal(missing.fieldProvenance.sessions.state,'missing');
+ assert.equal(explicitNull.sessions,null);assert.equal(explicitNull.fieldProvenance.sessions.state,'explicitNull');
+ assert.deepEqual(empty.sessions,[]);assert.equal(empty.fieldProvenance.sessions.state,'observed');
+});
+test('explicitly null business object is not reported as an omitted business domain',()=>{
+ const item=normalize({...activity,business:null}).items[0];
+ assert.equal(item.businessDomain,null);assert.equal(item.fieldProvenance.businessDomain.state,'explicitNull');
+ assert.equal(item.familyHubUrl,null);
+});
