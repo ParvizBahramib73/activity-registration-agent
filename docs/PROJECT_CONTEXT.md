@@ -81,3 +81,8 @@ Added fail-closed handling for explicit ages outside the supported 0–18 range 
 ## Razi Club QA authorization — owner confirmation (2026-12-14)
 
 The owner confirmed the `Parviz test` WebConnect is Business-owned, assigned directly to one Activity (not a Group), published, and the Activity is visible. The QA environment uses test data and the same application/API code path as Master/Production, but separate hosts: QA `apigateway.greenteaplanet.com`; Production/Master `apigateway.jumbula.com`. The owner explicitly approved independent headless **read-only QA catalog access** from the private Worker. This does not authorize Production, registration, payment or live AI inference. The embed WebConnect GUID is intentionally not stored in this public repository; it must be configured only in Cloudflare's private Worker tenant map. Cloudflare runtime provisioning and a post-hardening live QA smoke test remain NOT RUN.
+
+
+## Phase B quota refinement and approved Razi QA pilot (2026-12-14)
+
+AI inference quota is now reserved after a successful QA catalog snapshot and only when catalog category hints are available. Empty catalogs do not invoke AI or spend inference quota. Final CI run 49304319770 passed 143/143 Node tests, 8/8 Chromium tests and both Wrangler dry-runs. The owner confirmed Razi Club `Parviz test` is Business-owned, direct Activity (not Group), published/visible, QA test data, and approved for headless read-only QA. The actual WebConnect GUID is not stored in the public repository. Cloudflare private Worker configuration and a post-hardening live QA smoke remain outstanding; live AI inference requires separate approval.

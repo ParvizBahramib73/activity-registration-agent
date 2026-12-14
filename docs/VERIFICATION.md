@@ -148,3 +148,12 @@ Added explicit handling for unsupported ages above 18, preventing the agent from
 OWNER-CONFIRMED: Business-owned widget `Parviz test`; direct Activity assignment (not Group); published WebConnect; Activity visible; QA uses test data and the same code path as Master/Production on a separate host; explicit authorization for independent headless read-only QA catalog access. QA Gateway is `apigateway.greenteaplanet.com`; Production/Master is `apigateway.jumbula.com` and remains out of scope. The exact WebConnect GUID is not stored in this public repository.
 
 NOT RUN: Cloudflare private Worker provisioning, deployed Durable Object runtime verification, post-hardening live QA catalog smoke, or live Workers AI inference. `ENABLE_AI=false` and QA flags remain false in checked-in configuration. Live AI inference needs separate approval. See [private QA console runbook](JUMBULA_QA_CONSOLE.md).
+
+
+## Phase B budget-accounting refinement and Razi QA owner confirmation — final CI (2026-12-14)
+
+TESTED: commit `670b065a8a0d495de4df5c65116368d442ad76d8`, GitHub Actions run https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49304319770 completed successfully. Actual logs: 143/143 Node tests passed; 8/8 Chromium browser tests passed; Wrangler 4.102.0 dry-run builds passed for preview and AI-test.
+
+The inference quota reservation now occurs only after a successful QA catalog snapshot and only when at least one catalog category hint exists. Empty catalog responses return a clarification without calling the model or consuming inference quota. The inference reservation remains separate from the five-unit QA upstream reservation. Added regression coverage for this ordering and the empty-category path.
+
+Owner confirmed the Razi Club pilot is Business-owned, directly assigned to one Activity (not a Group), published/visible, test-data-only QA, and approved for independent headless read-only QA catalog access. The exact WebConnect GUID is intentionally excluded from the public repository. These owner confirmations do not verify Cloudflare runtime configuration or authorize Production, registration, payment or live AI inference.

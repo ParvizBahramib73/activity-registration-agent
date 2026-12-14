@@ -82,6 +82,8 @@ This confirmation supersedes the earlier UNKNOWN entries for Business-vs-Partner
 
 **Owner prerequisites: CONFIRMED. Cloudflare runtime provisioning: NOT YET VERIFIED.**
 
+The current implementation reserves the five-unit upstream QA budget before the token bootstrap and four catalog reads. It reserves the separate AI inference budget only after a successful normalized snapshot and only if at least one category hint is available. A failed catalog read or empty category list does not spend an inference unit.
+
 Do not treat the owner confirmations as proof that the Cloudflare Worker has the correct bindings. The private Worker still needs its QA-only tenant mapping and internal console secret configured, then a read-only smoke test must verify the actual deployed runtime.
 
 
