@@ -62,3 +62,12 @@ TESTED: commit 22ae1234340a54e0596e14781cd6f30a2eeabe16, GitHub Actions run http
 ## Private QA anonymous bootstrap (2026-12-14)
 
 Private QA now acquires one invocation-scoped anonymous bearer using the owner-approved unsigned QA bootstrap. Private development retains its existing behavior. The QA budget reserves five upstream calls before acquiring a token. Rollout flags and AI settings are unchanged.
+
+
+## Jumbula Phase A and Phase B status (2026-12-14)
+
+Phase A is implemented on `feat/jumbula-readonly-foundation` (PR #2, Draft): private read-only QA catalog route, QA anonymous-token bootstrap, bounded response handling, five-unit budget accounting, normalization, provenance, deterministic recommendation engine and FamilyHub handoff URL construction. The final Phase A CI run passed 136/136 Node tests, 8/8 Chromium tests and both Wrangler 4.102.0 dry-run builds. A prior separate local QA smoke run reported five HTTP 200 responses, one activity, 122 sessions, zero mapper diagnostics and 5/5 deterministic scenarios; it preceded the latest hardening and was not repeated afterward.
+
+Phase B is implemented on `feat/parent-agent-phase-b-verify` (PR #4, Draft): explicit/ambiguous age clarification, one normalized snapshot per valid parent turn, bounded sanitized catalog category hints, schema-constrained Workers AI intent extraction and deterministic matching against that same snapshot. Final CI run 49300370621 passed 140/140 Node tests, 8/8 Chromium tests and both Wrangler dry-run builds. All CI Gateway/AI calls are mocked.
+
+No Worker deployment, live Workers AI inference, Durable Object runtime verification, registration, checkout or payment has been performed for these phases. `ENABLE_AI`, `JUMBULA_QA_ENABLED`, `JUMBULA_CONSOLE_VISIBLE` remain false in checked-in `wrangler.ai-test.toml`; the tenant map is empty. The Razi test widget must not be provisioned until owner type, assignments, publication/synthetic provenance and explicit API-owner approval are verified. Phase B is not connected to the public parent widget. Keep both PRs Draft pending the approvals and runtime checks in `docs/JUMBULA_QA_CONSOLE.md`.

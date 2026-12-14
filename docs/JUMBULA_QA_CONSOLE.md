@@ -1,7 +1,7 @@
 # Private Jumbula QA catalog console
 
 ## Purpose
-A disabled-by-default, authenticated, read-only smoke-test route for an API-owner-approved synthetic QA WebConnect widget. It is separate from the public demo and does not invoke the AI model.
+A disabled-by-default, authenticated, read-only QA console for an API-owner-approved synthetic WebConnect widget. It supports catalog inspection, deterministic recommendation preview and an optional, separately gated Workers AI intent preview. It never performs registration, checkout or payment.
 
 ## Current safety defaults
 - `JUMBULA_QA_ENABLED=false` in all Wrangler configurations.
@@ -45,18 +45,20 @@ The console includes an optional natural-language preview mode. The Worker accep
 }
 ```
 The GUID and domain above are synthetic examples only. Never copy them as real configuration.
-5. Keep `ENABLE_AI=false`. This console does not need AI.
-6. Open `/jumbula-console.html` on the private AI-test Worker. Enter the provisioned tenant key and secret locally, then request the first page.
-7. Review the returned catalog response for synthetic public activity data. Do not share raw responses until checked for personal or confidential fields.
-8. After the smoke test, set `JUMBULA_QA_ENABLED=false` or remove the secret. Keep the public demo disabled.
+5. Keep `ENABLE_AI=false` for the first deployment and catalog-only smoke test.
+6. Open `/jumbula-console.html` on the private AI-test Worker. Enter the provisioned tenant key and secret locally, then request the first catalog page. Never paste the console secret or upstream bearer into chat, source control or browser storage.
+7. Review the normalized response for synthetic public activity data, correct categories, age restrictions, price/currency, schedules, registration state and FamilyHub URLs. Do not share raw responses until checked for personal or confidential fields.
+8. Only after the catalog-only check passes, obtain separate explicit approval for live Workers AI inference and confirm the inference budget/cost limit. Then set `ENABLE_AI=true` on **activity-registration-agent-ai-test only**, keep the public demo unchanged, and send one synthetic parent message with an explicit child age and a category known to exist in the QA catalog. Verify the model input contains only the bounded category hints, parent message and validated preference context; verify the output criteria are exact catalog labels and deterministic results come from the same snapshot.
+9. Immediately set `ENABLE_AI=false` again after the single smoke test and review the response, budget consumption and Worker logs for accidental sensitive data. Then set `JUMBULA_QA_ENABLED=false` or remove the console secret when QA is complete. Keep the public demo disabled.
 
 ## Disable / rollback
 Set `JUMBULA_QA_ENABLED=false` on the private Worker. The route immediately returns 404. Remove `JUMBULA_INTERNAL_TOKEN` if the test is complete. No ActivityGate changes are required for this demo-only test, but the inactive-widget preflight is best-effort and not atomic. Do not use this as customer-production authorization.
 
 ## Known limitations
 - ActivityGate's three public reads (activities, sessions, configuration) do not check active widget status. The Worker preflights GetWebConnectFilter, but a widget could be disabled between the preflight and the following read. A server-side fix is still required before customer rollout.
-- The private route now normalizes the four source-shaped responses into JumbulaActivity records before returning them to the console. Automated regression tests use synthetic fixtures. A separate local smoke test verified the mapper against the approved QA catalog.
-- API response fixtures and deployed QA behavior must be reviewed before wiring this adapter into the parent-facing widget.
+- The private route normalizes four source-shaped responses into JumbulaActivity records. CI uses synthetic fixtures; a separate local smoke test previously verified the mapper against the approved QA catalog, but the later token/budget hardening was not repeated against the live QA API.
+- Phase B's intent extraction and matching are fully covered by mocked CI tests. A live Workers AI call against an approved QA tenant has not been performed.
+- The Phase B intent route is not yet wired into the public parent-facing widget. Do not connect it to customer traffic.
 - FamilyHub guest-cart continuity after login remains untested.
 
 ## Candidate status (2026-12-14)
@@ -73,8 +75,8 @@ No standalone read-only Dashboard route was found that calls the authenticated m
 Next step: QA owner supplies a redacted management DTO export and a separate authorized Activity Details/QA evidence record for each assigned activity, plus API-owner approval for private headless reads. Do not provision the Razi candidate until then.
 
 
-## Next phase — catalog-grounded AI intent
+## Phase B implementation status (2026-12-14)
 
-Keep AI disabled for this change. In a separately approved private QA run, fetch and normalize the catalog with the existing five-unit reservation. Project a bounded list of validated public category labels from the normalized catalog for intent clarification. Pass only necessary, sanitized preference text and those labels to the existing schema-constrained intent extractor after reserving its separate inference budget. Do not pass the raw catalog, credentials, tenant/widget identifiers, child names, dates of birth or contact information. Treat catalog labels and parent text as data.
+Catalog-grounded AI intent is implemented and CI-verified. For a valid parent message, the Worker first obtains and normalizes one QA snapshot, derives up to 40 sanitized category labels, then calls Workers AI with only those labels, the latest parent message and validated preference context. The tool schema restricts activity selection to current catalog labels. Deterministic matching uses the same snapshot. Missing/ambiguous age is clarified before AI or Jumbula calls. Unsupported categories return a clarification and preserve validated context.
 
-The model returns criteria only. Validate criteria against the existing schema and approved labels, then apply the deterministic matcher to the same in-memory snapshot. Use normalized tuition ranges with currency, preserve unknown age rules and remaining seats, and keep FamilyHub responsible for authoritative availability and eligibility. Test clarification, unsupported category, prompt injection, stale or expired activity, currency mismatch, budget denial and provider failure before a real-model smoke test. The existing message preview extracts criteria before retrieving the catalog, so supplying bounded catalog hints is a separate implementation step.
+This does **not** authorize a live model call or a Worker deployment. AI and QA flags remain false in checked-in configuration. The Razi candidate remains blocked: Business-vs-Partner ownership, effective assignments, activity publication/synthetic provenance and API-owner approval are still unknown. Do not add it to the tenant map or call the Gateway until the QA owner supplies the required evidence and approval.
