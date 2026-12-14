@@ -14,7 +14,7 @@ The 2026-12-14 read-only audit found the following WebConnect client operations 
 - GET /v1/WebConnects/{webConnectId}/GetWebConnectFilter
 - GET /v1/WebConnects/{webConnectId}/GetConfigurationSetting
 
-The widget obtains an anonymous token through POST /v1/Oauth/anonymous-token with businessDomain. The exact HMAC signing policy and independent server-side credential approval still need confirmation. Do not assume a browser-exposed HMAC value is a confidential server credential.
+The Andromeda browser widget obtains an anonymous token, but the APIGateway source audit confirms the four catalog actions are explicitly AllowAnonymous and forwards no caller Authorization header to ActivityGate. The four catalog reads therefore do not depend on widget-token bootstrap in the inspected source. The separate anonymous-token issuer remains relevant to other flows; its browser HMAC key is public client material and is not used by this Worker client.
 
 The FamilyHub URL emitted by WebConnect is:
 https://family.jumbula.com/{bizDomain}/activity-page/{encodeURIComponent(btoa(activityId))}?type={encodeURIComponent(btoa(activityType))}
@@ -24,7 +24,7 @@ Development host: https://family.aftersearch.com
 The link contains no guest cart identifier or parent token. FamilyHub obtains its own anonymous credential/session. Guest cart continuity across its login-origin transition remains NOT TESTED.
 
 ## Implementation boundary
-This branch adds a read-only HTTP client with an injected access-token provider and deterministic FamilyHub URL builder. It does not call the company gateway, implement token acquisition/HMAC, map unknown response fields, or wire the real client into public routes. No real credentials or tenant identifiers are included. Public MockProgramService remains unchanged.
+This branch adds a read-only HTTP client that deliberately sends no bearer token or cookies to the four source-confirmed anonymous catalog routes, validates the WebConnect GUID and filters, and uses bounded responses/timeouts. A separate tenant resolver maps a caller-facing tenant key to a server-provisioned WebConnect GUID, business domain and fixed API/FamilyHub environment. It does not call the company gateway, map unknown response DTOs, or wire the real client into public routes. No real credentials or tenant identifiers are included. Public MockProgramService remains unchanged.
 
 ## Required before wiring Phase A
 1. Product/API owner approves the target sandbox and independent Worker usage.
@@ -36,7 +36,7 @@ This branch adds a read-only HTTP client with an injected access-token provider 
 7. Test only with authorized synthetic sandbox data.
 
 ## Security
-The client permits only the three source-confirmed HTTPS API environment hosts (`apigateway.jumbula.com`, `apigateway.greenteaplanet.com`, `apigateway.aftersearch.com`), bearer tokens from an injected provider, JSON responses, bounded filters and no redirects. The browser HMAC key is bundled in the Angular frontend and is public client material; it is deliberately not reused as a Worker secret. No independent Worker grant has been approved. Tokens are never accepted from request/model input or logged. The URL builder allows only the three observed FamilyHub origins and validates identifiers before encoding.
+The client permits only the three source-confirmed HTTPS API environment hosts (`apigateway.jumbula.com`, `apigateway.greenteaplanet.com`, `apigateway.aftersearch.com`), sends no Authorization header or cookies to the four AllowAnonymous catalog actions, validates WebConnect GUIDs, bounds filters and response sizes, and refuses redirects. The tenant resolver accepts only a server-provisioned tenant key mapping; model/user-supplied widget IDs and API hosts are not accepted. The browser HMAC key is public client material and is not reused as a Worker secret. The URL builder allows only the three observed FamilyHub origins and validates identifiers before encoding.
 
 ## Non-goals
 No parent/family API, child data, cart writes, registration mutation, payment, webhook, production deployment, or live model enablement.
