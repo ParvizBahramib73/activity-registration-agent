@@ -12,7 +12,14 @@ function request({token=secret,origin='https://private-test.example',body={filte
  return new Request('https://private-test.example/api/internal/jumbula/'+tenant+'/activities',{method:'POST',headers:{'Content-Type':'application/json',...(token===null?{}:{Authorization:'Bearer '+token}),...(origin===null?{}:{Origin:origin})},body:JSON.stringify(body)});
 }
 function env(overrides={}){const b=budget();return {JUMBULA_QA_ENABLED:'true',JUMBULA_INTERNAL_TOKEN:secret,JUMBULA_TENANT_MAP:mapping,INFERENCE_BUDGET:b.binding,_budgetCalls:b.calls,...overrides};}
-const payload={success:true,data:{result:[{activityId:'synthetic-activity',name:'QA Soccer',price:120}]}};
+const activityId='f0000000-0000-4000-8000-000000000001';
+const payloads={
+ '/GetWebConnectFilter':{success:true,data:{filters:{filter:null},defaultFilterValues:[]}},
+ '/GetConfigurationSetting':{success:true,data:{availableViews:{tileView:true,calendarView:false,gridView:false},defaultView:'tilesView',widgetColumns:{description:true,dayAndTime:true,programDates:true,priceRange:true},enableMultipleProgramRegister:false,enableCrossDomainTracking:false,showDefaultImage:false}},
+ '/GetWebConnectActivities':{success:true,data:{result:[{activityId,activityType:'Class',name:'QA Soccer',business:{domain:'demo-club',currency:'USD',timeZone:'UTC'},priceRange:{minimum:100,maximum:120},restriction:{ageType:'age',minimumAge:8,maximumAge:12},day:[],spotLeft:10,isExpired:false,isFrozen:false,registration:{eligible:'Regular',expressButtonTitle:'Register',disableReason:''}}],totalCount:1,pageCount:1,currentPage:1,limit:50,offset:0}},
+ '/GetWebConnectActivitiesSessions':{success:true,data:{activitySession:[{activityId,activityName:'QA Soccer',timeZone:'UTC',session:[]}],totalCount:1,pageCount:1,currentPage:1,limit:50,offset:0}}
+};
+const payload=url=>payloads[Object.keys(payloads).find(suffix=>url.endsWith(suffix))]??{success:false};
 test('private Jumbula route is disabled by default and performs no upstream request',async()=>{
  let upstream=0;const handler=createJumbulaHandler({fetchImpl:async()=>{upstream++;throw Error('must not call');}});
  const response=await handler(request(),{JUMBULA_QA_ENABLED:'false'});
@@ -25,14 +32,17 @@ test('private Jumbula route requires a strong bearer token and same-origin reque
  assert.equal((await handler(request({origin:'https://attacker.example'}),e)).status,401);
  assert.equal((await handler(request(),{...e,JUMBULA_INTERNAL_TOKEN:'short'})).status,401);
 });
-test('valid QA request uses two anonymous read-only API calls and returns catalog response',async()=>{
- const calls=[];const handler=createJumbulaHandler({fetchImpl:async(url,init)=>{calls.push({url,init});return Response.json(url.endsWith('/GetWebConnectFilter')?{facets:[]} : payload);}});
+test('valid QA request fetches four anonymous reads and returns normalized catalog data',async()=>{
+ const calls=[];const handler=createJumbulaHandler({fetchImpl:async(url,init)=>{calls.push({url,init});return Response.json(payload(url));}});
  const e=env();const response=await handler(request(),e);const body=await response.json();
- assert.equal(response.status,200);assert.equal(body.source,'jumbula-qa');assert.equal(body.readOnly,true);assert.deepEqual(body.data,payload);
- assert.equal(calls.length,2);
- assert.ok(calls[0].url.endsWith('/GetWebConnectFilter'));
- assert.ok(calls[1].url.endsWith('/GetWebConnectActivities'));
- for(const call of calls){assert.equal(call.init.headers.Authorization,undefined);assert.equal(call.init.credentials,'omit');assert.equal(call.init.method==='GET'||call.init.method==='POST',true);}
+ assert.equal(response.status,200);assert.equal(body.source,'jumbula-qa');assert.equal(body.readOnly,true);
+ assert.equal(body.data.items.length,1);assert.equal(body.data.items[0].name,'QA Soccer');
+ assert.equal(body.data.items[0].businessDomain,'demo-club');
+ assert.equal(body.data.items[0].familyHubUrl.startsWith('https://family.greenteaplanet.com/demo-club/activity-page/'),true);
+ assert.deepEqual(calls.map(call=>call.url.split('/').at(-1)),['GetWebConnectFilter','GetConfigurationSetting','GetWebConnectActivities','GetWebConnectActivitiesSessions']);
+ assert.equal(calls.length,4);
+ for(const call of calls){assert.equal(call.init.headers.Authorization,undefined);assert.equal(call.init.credentials,'omit');}
+ assert.deepEqual(calls.map(call=>call.init.method),['GET','GET','POST','POST']);
  assert.equal(e._budgetCalls.length,1);
 });
 test('invalid filters and unprovisioned tenants never call Jumbula',async()=>{
