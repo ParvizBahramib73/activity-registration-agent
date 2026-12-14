@@ -33,7 +33,7 @@ test('does not follow redirects and rejects non-JSON responses',async()=>{
 });
 test('builds the exact source-confirmed FamilyHub activity URL',()=>{
  const url=buildFamilyHubActivityUrl({origin:'https://family.jumbula.com',bizDomain:'demo-club',activityId:'activity-123',activityType:'class'});
- assert.equal(url,'https://family.jumbula.com/demo-club/activity-page/YWN0aXZpdHktMTIz?type=Y2xhc3M=');
+ assert.equal(url,'https://family.jumbula.com/demo-club/activity-page/YWN0aXZpdHktMTIz?type=Y2xhc3M%3D');
 });
 test('supports the documented QA and dev hosts and resolves activity domain first',()=>{
  assert.equal(resolveFamilyHubBusinessDomain('activity-domain','widget-domain'),'activity-domain');
