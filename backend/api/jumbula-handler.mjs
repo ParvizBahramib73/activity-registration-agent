@@ -25,7 +25,7 @@ export function createJumbulaHandler(){
   if(!match)return json({error:'Not found'},404);
   if(env.JUMBULA_QA_ENABLED!=='true')return json({error:'Not found'},404);
   if(request.method!=='POST')return json({error:'Method not allowed'},405);
-  if(!/^application\/json(?:\\s*;|$)/i.test(request.headers.get('content-type')??''))return json({error:'JSON required'},415);
+  if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type')??''))return json({error:'JSON required'},415);
   if(!await authorizeJumbulaConsole(request,env))return json({error:'Unauthorized'},401);
   let body;try{body=await readJson(request);}catch{return json({error:'Invalid or oversized request'},400);}
   if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>k!=='filter'))return json({error:'Invalid request'},400);
