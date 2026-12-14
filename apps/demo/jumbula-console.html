@@ -19,7 +19,17 @@
 <input id="tenant" name="tenant" value="demo-club" pattern="[a-z0-9][a-z0-9-]{0,39}" required autocomplete="off">
 <label for="token">Private console token</label>
 <input id="token" name="token" type="password" minlength="40" maxlength="256" required autocomplete="off" spellcheck="false">
-<label for="mode">Test mode</label>\n<select id="mode"><option value="activities">Fetch normalized catalog</option><option value="recommendations">Preview deterministic recommendations</option></select>\n<div id="criteria" class="hidden">\n<label for="age">Child age (optional)</label><input id="age" type="number" min="0" max="18" step="1" placeholder="e.g. 8">\n<label for="activity">Activity category (optional)</label><input id="activity" maxlength="80" placeholder="e.g. Soccer">\n<label for="day">Preferred weekday (optional)</label><select id="day"><option value="">No day preference</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select>\n<label for="maxPrice">Maximum tuition (optional)</label><input id="maxPrice" inputmode="decimal" pattern="[0-9]+(\\.[0-9]+)?" placeholder="e.g. 150">\n<label for="currency">Budget currency (required with amount)</label><input id="currency" maxlength="3" pattern="[A-Z]{3}" placeholder="e.g. USD">\n<p class="muted">Budget comparisons use the full listed tuition maximum and require an exact currency match. Unknown age, price, schedule or registration data is never guessed.</p>\n</div>\n<label for="filter">Read-only filter JSON</label>
+<label for="mode">Test mode</label>
+<select id="mode"><option value="activities">Fetch normalized catalog</option><option value="recommendations">Preview deterministic recommendations</option></select>
+<div id="criteria" class="hidden">
+<label for="age">Child age (optional)</label><input id="age" type="number" min="0" max="18" step="1" placeholder="e.g. 8">
+<label for="activity">Activity category (optional)</label><input id="activity" maxlength="80" placeholder="e.g. Soccer">
+<label for="day">Preferred weekday (optional)</label><select id="day"><option value="">No day preference</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select>
+<label for="maxPrice">Maximum tuition (optional)</label><input id="maxPrice" inputmode="decimal" pattern="[0-9]+(\.[0-9]+)?" placeholder="e.g. 150">
+<label for="currency">Budget currency (required with amount)</label><input id="currency" maxlength="3" pattern="[A-Z]{3}" placeholder="e.g. USD">
+<p class="muted">Budget comparisons use the full listed tuition maximum and require an exact currency match. Unknown age, price, schedule or registration data is never guessed.</p>
+</div>
+<label for="filter">Read-only filter JSON</label>
 <textarea id="filter" name="filter" spellcheck="false">{"offset":0,"limit":50}</textarea>
 <p class="muted">The default requests the first page of the configured public catalog. Page size is capped locally at 50; upstream pagination semantics are not inferred here.</p>
 <button id="submit" type="submit">Run QA preview</button>
@@ -29,7 +39,8 @@
 </main>
 <script>
 (()=>{
- const form=document.getElementById('form'),token=document.getElementById('token'),button=document.getElementById('submit'),status=document.getElementById('status'),result=document.getElementById('result'),mode=document.getElementById('mode'),criteriaBox=document.getElementById('criteria');\n mode.addEventListener('change',()=>criteriaBox.classList.toggle('hidden',mode.value!=='recommendations'));
+ const form=document.getElementById('form'),token=document.getElementById('token'),button=document.getElementById('submit'),status=document.getElementById('status'),result=document.getElementById('result'),mode=document.getElementById('mode'),criteriaBox=document.getElementById('criteria');
+ mode.addEventListener('change',()=>criteriaBox.classList.toggle('hidden',mode.value!=='recommendations'));
  form.addEventListener('submit',async event=>{
   event.preventDefault();result.textContent='';result.classList.add('hidden');status.textContent='';
   let filter;try{filter=JSON.parse(document.getElementById('filter').value);}catch{status.textContent='Filter must be valid JSON.';return;}
@@ -37,7 +48,8 @@
   if(secret.length<40){status.textContent='Console token must be at least 40 characters.';return;}
   button.disabled=true;status.textContent='Requesting QA catalog…';
   try{
-   const endpoint=mode.value==='recommendations'?'recommendations':'activities';\n   const response=await fetch('/api/internal/jumbula/'+encodeURIComponent(tenant)+'/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+secret},body:JSON.stringify(body),credentials:'same-origin',cache:'no-store',redirect:'error'});
+   const endpoint=mode.value==='recommendations'?'recommendations':'activities';
+   const response=await fetch('/api/internal/jumbula/'+encodeURIComponent(tenant)+'/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+secret},body:JSON.stringify(body),credentials:'same-origin',cache:'no-store',redirect:'error'});
    const payload=await response.json().catch(()=>({error:'Invalid server response'}));
    status.textContent=response.ok?(mode.value==='recommendations'?'Read-only recommendation preview received.':'Read-only QA catalog response received.'):'Request failed: HTTP '+response.status+' — '+(payload.error||'Unknown error');
    if(response.ok){result.textContent=JSON.stringify(payload.data,null,2);result.classList.remove('hidden');}
