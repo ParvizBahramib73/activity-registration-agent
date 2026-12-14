@@ -66,6 +66,7 @@ function safeReceivedAt(value){
  if(Number.isNaN(date.getTime()))throw new TypeError('Invalid receivedAt timestamp');
  return date.toISOString();
 }
+function normalizeUtcDate(value){return typeof value==='string'&&Number.isFinite(Date.parse(value))?new Date(value).toISOString():null;}
 function plainText(html){
  if(typeof html!=='string')return null;
  return html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,' ')
@@ -92,7 +93,8 @@ function mapRestriction(restriction,endpoint,pointer,receivedAt,fieldProvenance)
  const minAge=readInteger(restriction,'minimumAge',endpoint,pointer+'/restriction',receivedAt);
  const maxAge=readInteger(restriction,'maximumAge',endpoint,pointer+'/restriction',receivedAt);
  const ageBased=ageType.value==='age';
- fieldProvenance.minAge=ageBased?minAge.provenance:provenance(ageType.value==='grade'?'notApplicable':'unknown',endpoint,pointer+'/restriction/minimumAge',receivedAt);
+ const notAgeBased=ageType.value==='grade'||ageType.value==='none';
+ fieldProvenance.minAge=ageBased?minAge.provenance:provenance(notAgeBased?'notApplicable':'unknown',endpoint,pointer+'/restriction/minimumAge',receivedAt);
  fieldProvenance.maxAge=ageBased?maxAge.provenance:provenance(ageType.value==='grade'?'notApplicable':'unknown',endpoint,pointer+'/restriction/maximumAge',receivedAt);
  return {
   minAge:ageBased?minAge.value:null,
@@ -117,8 +119,13 @@ function mapSessions(response,receivedAt,diagnostics){
    diagnostics.push({code:'invalid_session_group_identity',endpoint:SESSIONS_ENDPOINT,jsonPointer:pointer});
    return;
   }
-  const sessions=Array.isArray(row.session)?row.session:[];
-  const mapped=sessions.map((session,sessionIndex)=>{
+  const sessionField=readValue(row,'session',SESSIONS_ENDPOINT,pointer,receivedAt);
+  if(sessionField.value!==null&&!Array.isArray(sessionField.value)){
+   diagnostics.push({code:'invalid_session_collection',endpoint:SESSIONS_ENDPOINT,jsonPointer:pointer+'/session'});
+   return;
+  }
+  const sessions=Array.isArray(sessionField.value)?sessionField.value:null;
+  const mapped=sessions===null?null:sessions.map((session,sessionIndex)=>{
    const p=pointer+'/session/'+sessionIndex;
    if(!isObject(session)){
     diagnostics.push({code:'invalid_session_record',endpoint:SESSIONS_ENDPOINT,jsonPointer:p});
@@ -316,8 +323,8 @@ function mapActivity(row,index,tenant,sessionsByActivity,receivedAt,diagnostics)
   price,currency:currency.value,
   schedules,sessions,
   sessionDateRange:isObject(row.sessionDateRange)?{
-   start:readString(row.sessionDateRange,'start',ACTIVITY_ENDPOINT,pointer+'/sessionDateRange',receivedAt,{max:64}).value,
-   end:readString(row.sessionDateRange,'end',ACTIVITY_ENDPOINT,pointer+'/sessionDateRange',receivedAt,{max:64}).value
+   start:normalizeUtcDate(readString(row.sessionDateRange,'start',ACTIVITY_ENDPOINT,pointer+'/sessionDateRange',receivedAt,{max:64}).value),
+   end:normalizeUtcDate(readString(row.sessionDateRange,'end',ACTIVITY_ENDPOINT,pointer+'/sessionDateRange',receivedAt,{max:64}).value)
   }:null,
   timezone:timezone.value,location,
   availability:{remainingSeats:null,reportedScheduleCapacityMaximum:capacity.value},
