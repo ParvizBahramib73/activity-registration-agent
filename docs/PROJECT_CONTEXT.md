@@ -86,3 +86,8 @@ The owner confirmed the `Parviz test` WebConnect is Business-owned, assigned dir
 ## Phase B quota refinement and approved Razi QA pilot (2026-12-14)
 
 AI inference quota is now reserved after a successful QA catalog snapshot and only when catalog category hints are available. Empty catalogs do not invoke AI or spend inference quota. Final CI run 49304319770 passed 143/143 Node tests, 8/8 Chromium tests and both Wrangler dry-runs. The owner confirmed Razi Club `Parviz test` is Business-owned, direct Activity (not Group), published/visible, QA test data, and approved for headless read-only QA. The actual WebConnect GUID is not stored in the public repository. Cloudflare private Worker configuration and a post-hardening live QA smoke remain outstanding; live AI inference requires separate approval.
+
+
+## GitHub-native QA deployment
+
+The manual deploy workflow is now present on `master` (PR #5 merged) and the reviewed feature branch. No local clone is required. Add the single `CLOUDFLARE_API_TOKEN` repository secret, then manually dispatch the workflow on `feat/parent-agent-phase-b-verify` with `confirm_deploy=yes`. This is the only remaining user action before the controlled QA deployment; no deployment or live API request has yet occurred.

@@ -166,3 +166,8 @@ Implemented `scripts/deploy-private-qa.ps1` and set `keep_vars = true` in `wrang
 TESTED: commit `95a940acbc8bce71d8ce36fabafe8db0400e4b85`, GitHub Actions run https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49310807770 completed successfully. Actual logs: 145/145 Node tests passed; 8/8 Chromium tests passed; both Wrangler 4.102.0 dry-run builds passed.
 
 The script was not executed against Cloudflare. No deployment, live QA request, live AI inference, registration, payment or Production access occurred.
+
+
+## GitHub-native deploy dispatch enabled on default branch (2026-12-14)
+
+The manual deployment workflow was added to the default branch `master` via PR #5 (merge commit `f095ebfa3d70cadffbee1e4d7ef30dd3b14a48a8`). This is a workflow-only change; it does not deploy the Worker. GitHub's `workflow_dispatch` requires the workflow file to exist on the default branch before the Run workflow button is available. The workflow also exists on `feat/parent-agent-phase-b-verify` and is branch-guarded to run only against that branch. It requires only one GitHub Actions repository secret, `CLOUDFLARE_API_TOKEN`; the account ID is a non-secret constant from the Cloudflare dashboard URL. The deploy job remains manual, requires `confirm_deploy=yes`, runs all regression tests and a Wrangler dry-run, and deploys only `activity-registration-agent-ai-test` with `keep-vars`. No deployment was run.
