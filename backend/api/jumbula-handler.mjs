@@ -1,4 +1,5 @@
 import {JumbulaWebConnectClient,validateWebConnectFilter} from '../integrations/jumbula/webconnect-client.mjs';
+import {normalizeJumbulaCatalog} from '../integrations/jumbula/normalizer.mjs';
 import {resolveJumbulaTenantConfig} from '../integrations/jumbula/tenant-config.mjs';
 import {authorizeJumbulaConsole} from '../security/jumbula-console-auth.mjs';
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','Pragma':'no-cache'}});
@@ -34,8 +35,9 @@ export function createJumbulaHandler({fetchImpl=globalThis.fetch}={}){
   if(!await reserveTenantRead(env,tenant.tenantKey))return json({error:'QA read budget unavailable or exhausted'},429);
   try{
    const client=new JumbulaWebConnectClient({baseUrl:tenant.apiBaseUrl,webConnectId:tenant.webConnectId,fetchImpl});
-   const result=await client.searchActivities(filter);
-   return json({status:'ok',source:'jumbula-qa',tenantKey:tenant.tenantKey,readOnly:true,data:result});
+   const snapshot=await client.getCatalogSnapshot(filter);
+   const normalized=normalizeJumbulaCatalog({tenant,...snapshot,receivedAt:new Date().toISOString()});
+   return json({status:'ok',source:'jumbula-qa',tenantKey:tenant.tenantKey,readOnly:true,data:normalized});
   }catch{return json({error:'Jumbula QA catalog request failed'},502);}
  };
 }
