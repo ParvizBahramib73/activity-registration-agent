@@ -89,7 +89,7 @@ test('no budget, activity or age assumptions are added when parent omits them',(
  assert.deepEqual(result.criteria,{});
 });
 test('invalid or partial budget and unknown criteria are rejected',()=>{
- for(const criteria of [{maxPrice:'100'},{currency:'USD'},{maxPrice:'-1',currency:'USD'},{maxPrice:'NaN',currency:'USD'},{tenantKey:'other'},{age:19},{day:'Funday'}]){
+ for(const criteria of [{maxPrice:'100'},{currency:'USD'},{maxPrice:'-1',currency:'USD'},{maxPrice:'NaN',currency:'USD'},{maxPrice:'1'.repeat(33),currency:'USD'},{tenantKey:'other'},{age:19},{day:'Funday'}]){
   assert.throws(()=>validateJumbulaCriteria(criteria));
  }
 });
