@@ -73,13 +73,15 @@ Only the tenant key is selected by a fixed route. Widget GUID, business domain a
 
 
 ## QA candidate found in dashboard — 2026-12-14
-The user-provided read-only dashboard inspection reports a candidate named **Parviz test** under **Razi club**, displayed Active with one assignment. The embed snippet exposes a `webConnectKey` (GUID-shaped) and business-domain text `razi-club`. These are candidate clues only:
-- The embed `webConnectKey` is **not yet proven to equal** the APIGateway route's `webConnectId`.
-- Business/club context in the dashboard does not prove the widget's persisted owner type is Business rather than Partner.
-- The single assignment's activity ID, name, publication state and synthetic-data status remain unknown.
-- No authoritative widget GUID, approved synthetic activity, or API-owner approval has been established.
-- The row's unlabeled action opened a delete confirmation; the user dismissed it without confirming. No change was saved and the widget remained Active.
-Therefore this candidate must NOT be added to the Worker tenant allowlist or used for a headless request yet. The public repository intentionally does not store the embed key.
+The user-provided read-only dashboard investigation reports **Parviz test** under **Razi club**, displayed Active with one assignment.
+- **CONFIRMED:** The embed's `webConnectKey` is the persisted `WebConnect.Id`. The rendered embed value matched the ID in the authenticated Dashboard instructions route. The value is redacted and is not stored in this public repository.
+- **CONFIRMED:** The four catalog endpoints accept that same GUID directly as `{id}` in `/v1/WebConnects/{id}/...`; no key-to-ID exchange operation exists in the reviewed Andromeda flow.
+- **CONFIRMED:** `bizDomainName` is used for browser anonymous-token activation and as a FamilyHub fallback when the activity has no business domain. It is not part of the catalog database lookup; the API route uses the GUID alone.
+- **UNKNOWN:** persisted `BusinessId`, `PartnerId` and owner type. The instructions page only combines route values to build the embed and does not attest ownership.
+- **UNKNOWN:** assignment mode, activity ID/name/type, publication/active validity, owning business and synthetic provenance. A count of one may represent a direct activity or group membership.
+- **UNKNOWN:** independent headless Worker approval. `AllowAnonymous` describes gateway behavior, not authorization for this separate consumer.
+- **OBSERVED:** the row's unlabeled action opened a delete confirmation; the user dismissed it without confirming. No change was saved and the widget remained Active.
+The GUID/key identity ambiguity is resolved, but the candidate must NOT be added to the Worker tenant allowlist or used for a headless request until ownership, assigned activity provenance/publication and API-owner approval are verified. The public repository intentionally does not store the actual key.
 
 ## Required before wiring Phase A
 1. Obtain explicit API/product-owner approval for headless use of the four anonymous catalog routes from an independent Cloudflare Worker.
