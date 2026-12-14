@@ -35,8 +35,12 @@ test('GitHub deployment workflow is manual, branch-guarded and targets only the 
  assert.match(workflow,/CLOUDFLARE_ACCOUNT_ID/);
  assert.match(workflow,/183c64b1a03661d51722dcff19e8d9e9/);
  assert.match(workflow,/GITHUB_REF/);
- assert.match(workflow,/wrangler deploy --config wrangler\.ai-test\.toml --keep-vars/);
- assert.match(workflow,/wrangler deploy --dry-run/);
+ assert.match(workflow,/wrangler\.private-qa\.generated\.toml/);
+ assert.match(workflow,/wrangler deploy --config wrangler\.private-qa\.generated\.toml --keep-vars/);
+ assert.match(workflow,/wrangler deploy --dry-run --config wrangler\.private-qa\.generated\.toml/);
+ assert.match(workflow,/Prepare private QA deployment configuration/);
+ assert.match(workflow,/verify_qa_settings/);
+ assert.match(workflow,/tokens\/verify/);
  assert.match(workflow,/ENABLE_AI = "false"/);
  assert.match(workflow,/JUMBULA_QA_ENABLED = "false"/);
  assert.doesNotMatch(workflow,/apigateway\.jumbula\.com/);
