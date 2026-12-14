@@ -11,7 +11,7 @@ A disabled-by-default, authenticated, read-only smoke-test route for an API-owne
 - This pilot resolver accepts only explicitly enabled, approved, business-owned widgets. Partner-owned widgets are intentionally excluded.
 - No real API calls are made by CI; tests inject mocked fetch responses.
 - The route requires a same-origin browser request (or a non-browser request with no Origin header), a 40–256 character bearer token, a server-side allowlist mapping and the private Worker budget Durable Object.
-- Per-tenant read budget: 20 requests/minute and 200/day. Each console action causes two upstream reads because GetWebConnectFilter is checked first, then GetWebConnectActivities.
+- Per-tenant read budget: 20 requests/minute and 200/day. Each console action fetches four upstream reads: GetWebConnectFilter first as the active-widget preflight, then GetConfigurationSetting, GetWebConnectActivities and GetWebConnectActivitiesSessions.
 - Request and response sizes are bounded; no CORS access is enabled.
 
 ## Route
@@ -51,7 +51,7 @@ Set `JUMBULA_QA_ENABLED=false` on the private Worker. The route immediately retu
 
 ## Known limitations
 - ActivityGate's three public reads (activities, sessions, configuration) do not check active widget status. The Worker preflights GetWebConnectFilter, but a widget could be disabled between the preflight and the following read. A server-side fix is still required before customer rollout.
-- The current endpoint returns the raw WebConnect catalog DTO to the private console. It is not normalized for AI recommendations yet.
+- The private route now normalizes the four source-shaped responses into JumbulaActivity records before returning them to the console. The mapper is tested only with synthetic fixtures; it has not consumed a live Gateway response.
 - API response fixtures and deployed QA behavior must be reviewed before wiring this adapter into the parent-facing widget.
 - FamilyHub guest-cart continuity after login remains untested.
 
