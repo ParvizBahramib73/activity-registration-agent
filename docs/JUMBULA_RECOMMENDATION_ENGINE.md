@@ -26,7 +26,7 @@ The API does not provide remaining seats. `spotLeft` is configured maximum capac
 ## Private QA route
 - `POST /api/internal/jumbula/{tenantKey}/activities`: returns normalized catalog.
 - `POST /api/internal/jumbula/{tenantKey}/recommendations`: accepts `{ "filter": {...}, "criteria": {...} }`, fetches the same guarded four-endpoint snapshot, normalizes it and applies deterministic matching.
-- Both routes require the same private bearer secret, same-origin check, server-side approved Business-owned QA tenant and per-tenant request budget. They remain disabled by default.
+- Both routes require the same private bearer secret, same-origin check, server-side approved Business-owned QA tenant and per-tenant upstream read budget (four units per snapshot). They remain disabled by default.
 - The private console can switch between catalog inspection and recommendation preview. Budget amount and currency must be supplied together. The token is cleared after every request and is not persisted.
 
 ## LLM boundary
