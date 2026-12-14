@@ -84,6 +84,16 @@ The user-provided read-only dashboard investigations report **Parviz test** unde
 - **UNKNOWN:** independent headless Worker approval. Azure DevOps searches for five specific phrases returned zero accessible work-item and wiki matches; this is a scoped negative search, not proof that no approval exists elsewhere.
 The candidate must NOT be added to the Worker tenant allowlist or used for a headless request until ownership, assignment/activity provenance and publication, synthetic status, and API-owner approval are verified. The public repository intentionally does not store the actual key.
 
+
+## Management DTO access investigation — 2026-12-14
+A follow-up read-only Dashboard investigation found no standalone view that invokes the authenticated management `GET /WebConnects/{id}` and displays its DTO. Existing frontend callers are edit/create/copy flows; the GET was NOT issued in the inspected session, so that session's authorization is UNKNOWN (no 401/403 was observed).
+- The management DTO source declares `Groups`, `Activities`, `AllActivities` and `AllGroups`. If obtained through an already-authorized QA owner surface, these fields can identify configured direct activity/group references.
+- The DTO does not expose persisted BusinessId/PartnerId/owner type, effective group members, activity type, publication/validity flags or synthetic provenance.
+- The separate AdminDashboard Activity Details route exists and is guarded, but it was NOT TESTED because no verified activity ID was available.
+- The Dashboard's "1 assignment" remains a computed count, not evidence of one direct activity.
+
+Next evidence request: ask the QA owner for a redacted read-only management DTO export (GUID removed) containing status, AllActivities, AllGroups, direct Activities[] and Groups[]; for each referenced activity, provide an authorized Activity Details/QA record with ID, name, type, owning business, published/active/frozen/expiry state and synthetic provenance. Separately obtain written API-owner approval for independent private Worker reads. Do not invoke the management GET from an edit route or bypass its permission model.
+
 ## Required before wiring Phase A
 1. Obtain explicit API/product-owner approval for headless use of the four anonymous catalog routes from an independent Cloudflare Worker.
 2. Obtain a provisioned QA business-owned WebConnect GUID and business-domain mapping; use synthetic tenant data.
