@@ -352,7 +352,7 @@ function mapActivity(row,index,tenant,sessionsData,receivedAt,diagnostics){
  return {quarantined:false,item};
 }
 export function normalizeJumbulaCatalog({tenant,activitiesResponse,sessionsResponse,configurationResponse,filtersResponse,receivedAt}){
- if(!isObject(tenant)||typeof tenant.tenantKey!=='string'||tenant.environment!=='qa'&&tenant.environment!=='development'||typeof tenant.businessDomain!=='string'||!validDomain(tenant.businessDomain)||typeof tenant.familyHubOrigin!=='string')throw new TypeError('A trusted, provisioned sandbox tenant is required');
+ if(!isObject(tenant)||typeof tenant.tenantKey!=='string'||!/^[a-z0-9][a-z0-9-]{0,39}$/.test(tenant.tenantKey)||tenant.enabled!==true||tenant.sandboxApproved!==true||tenant.scopeType!=='business'||(tenant.environment!=='qa'&&tenant.environment!=='development')||typeof tenant.businessDomain!=='string'||!validDomain(tenant.businessDomain)||typeof tenant.familyHubOrigin!=='string')throw new TypeError('A trusted, provisioned sandbox business tenant is required');
  const at=safeReceivedAt(receivedAt);
  const activityData=readEnvelope(activitiesResponse,ACTIVITY_ENDPOINT,'result');
  const diagnostics=[];
