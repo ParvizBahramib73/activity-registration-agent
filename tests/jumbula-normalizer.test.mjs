@@ -142,3 +142,13 @@ test('explicitly null business object is not reported as an omitted business dom
  assert.equal(item.businessDomain,null);assert.equal(item.fieldProvenance.businessDomain.state,'explicitNull');
  assert.equal(item.familyHubUrl,null);
 });
+
+test('restriction null and omission preserve age-bound provenance',()=>{
+ const explicitNull=normalize({...activity,restriction:null}).items[0];
+ const missingRow={...activity};delete missingRow.restriction;
+ const missing=normalize(missingRow).items[0];
+ assert.equal(explicitNull.fieldProvenance.minAge.state,'explicitNull');
+ assert.equal(explicitNull.fieldProvenance.maxAge.state,'explicitNull');
+ assert.equal(missing.fieldProvenance.minAge.state,'missing');
+ assert.equal(missing.fieldProvenance.maxAge.state,'missing');
+});
