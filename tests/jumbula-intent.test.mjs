@@ -49,3 +49,12 @@ test('provider failures are returned as bounded diagnostic codes',async()=>{
 test('missing age from tool output cannot be filled with a guess',async()=>{
  await assert.rejects(jumbulaIntentAI(bindingWith({activity:'Swimming'}))('Find swimming',{}),{code:'invalid_tool_arguments'});
 });
+
+test('Jumbula tool schema accepts plain decimal strings and requires ISO currency codes',()=>{
+ const parameters=jumbulaSearchTool.function.parameters;
+ const pricePattern=new RegExp(parameters.properties.maxPrice.pattern);
+ const currencyPattern=new RegExp(parameters.properties.currency.pattern);
+ assert.equal(pricePattern.test('150.25'),true);assert.equal(pricePattern.test('1e3'),false);
+ assert.equal(currencyPattern.test('USD'),true);assert.equal(currencyPattern.test('US$'),false);
+ assert.deepEqual(parameters.dependentRequired,{maxPrice:['currency'],currency:['maxPrice']});
+});
