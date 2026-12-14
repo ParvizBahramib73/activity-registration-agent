@@ -33,12 +33,14 @@ async function reserveTenantRead(env,tenant,units){
 const AGE_WORDS=new Map(['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen'].map((word,index)=>[word,index]));
 function explicitAgeHint(message){
  const matches=[];
- const digitPatterns=[/\b(?:age|aged)\s*(?:is\s*)?(\d{1,2})\b/ig,/\b(\d{1,2})\s*[- ]?year[- ]old\b/ig,/\b(?:he|she|they|my child|my son|my daughter)\s+(?:is|are)\s*(\d{1,2})\b/ig,/\b(?:he|she|they)'s\s*(\d{1,2})\b/ig];
- for(const pattern of digitPatterns){for(const match of message.matchAll(pattern)){const age=Number(match[1]);if(Number.isInteger(age)&&age>=0&&age<=18)matches.push(age);}}
- const wordPattern=/\b(?:age|aged)\s*(?:is\s+)?(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\b|\b(?:he|she|they|my child|my son|my daughter)\s+(?:is|are)\s+(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\b|\b(?:he|she|they)'s\s+(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\b|\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\s*[- ]?year[- ]old\b/ig;
+ const digitPatterns=[/\b(?:age|aged)\s*(?:is\s*)?(\d{1,4})\b/ig,/\b(\d{1,4})\s*[- ]?year[- ]old\b/ig,/\b(?:he|she|they|my child|my kid|my son|my daughter)\s+(?:is|are|will be|turns?)\s*(\d{1,4})\b/ig,/\b(?:he|she|they)(?:'s|’s)\s*(\d{1,4})\b/ig];
+ for(const pattern of digitPatterns){for(const match of message.matchAll(pattern)){const age=Number(match[1]);if(Number.isInteger(age)&&age>=0&&age<=9999)matches.push(age);}}
+ const wordPattern=/\b(?:age|aged)\s*(?:is\s+)?(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\b|\b(?:he|she|they|my child|my kid|my son|my daughter)\s+(?:is|are|will be|turns?)\s+(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\b|\b(?:he|she|they)(?:'s|’s)\s+(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\b|\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\s*[- ]?year[- ]old\b/ig;
  for(const match of message.matchAll(wordPattern)){const word=match[1]??match[2]??match[3]??match[4];if(AGE_WORDS.has(word.toLowerCase()))matches.push(AGE_WORDS.get(word.toLowerCase()));}
  const unique=[...new Set(matches)];
- return unique.length>1?{ambiguous:true}:{age:unique.length===1?unique[0]:undefined};
+ if(unique.length>1)return {ambiguous:true};
+ if(unique.length===1&&unique[0]>18)return {invalid:true};
+ return {age:unique.length===1?unique[0]:undefined};
 }
 function getCatalogCategoryHints(catalog){
  const values=[];
@@ -74,6 +76,7 @@ export function createJumbulaHandler({fetchImpl=globalThis.fetch}={}){
     previous=validateJumbulaCriteria(body.previousCriteria??{});
     const ageHint=explicitAgeHint(body.message);
     if(ageHint.ambiguous)return json({status:'needs_input',prompt:'I noticed more than one child age. Which child should I use for this search?',criteria:previous});
+    if(ageHint.invalid)return json({status:'needs_input',prompt:'This preview currently supports ages 0–18. Please confirm the child’s age.',criteria:previous});
     const seeded={...previous,...(ageHint.age===undefined?{}:{age:ageHint.age})};
     if(seeded.age===undefined)return json({status:'needs_input',prompt:'How old is your child?',criteria:previous});
     if(env.ENABLE_AI!=='true'||!env.AI)return json({error:'AI intent extraction is disabled'},503);
