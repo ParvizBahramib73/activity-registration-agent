@@ -18,3 +18,6 @@ Actual API contracts, platform authentication, legal/privacy requirements, real 
 
 ## Rollback
 Disable inference, remove widget snippet or disable approved tenant configuration, preserve existing registration flow. Real checkout rollback and data retention must be specified with platform owners before pilot.
+
+## Evidence-based update — 2026-12-14
+The WebConnect/FamilyHub audit is available outside this repository. See the separate ADR-001 for the source-confirmed read-only endpoints and FamilyHub handoff format. A safe foundation is being added on branch `feat/jumbula-readonly-foundation`: injected-token WebConnect client and deterministic FamilyHub URL builder. It is not wired to public/private routes and makes no live requests. Token acquisition/HMAC, tenant mapping, response schema normalization and authorized sandbox access remain blockers. Public MockProgramService is unchanged.
