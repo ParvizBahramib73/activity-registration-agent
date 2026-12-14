@@ -97,3 +97,16 @@ This does **not** authorize a live model call or a Worker deployment. AI and QA 
 ## Age clarification guard
 
 Natural-language intent preview requires an explicit child age from 0 through 18. Missing age, multiple different ages, or an explicit age outside this range returns a clarification before the model or Jumbula catalog is called. This prevents an invalid correction from silently reusing a previously stored age. English numeric and common word-form phrasing are covered by regression tests; this is not yet a multilingual/Persian numeral parser.
+
+
+## Controlled private Worker deployment
+
+The reviewed Phase B branch includes `scripts/deploy-private-qa.ps1`. From the existing repository root on Windows, fetch the approved branch into a separate detached worktree and run the script there. The script checks the repository, clean worktree, exact Worker name, pinned Wrangler version, `keep_vars=true`, and AI-disabled source config. It displays `wrangler whoami` and requires the operator to confirm the account and type a second explicit deployment confirmation. It deploys only `activity-registration-agent-ai-test` using `wrangler.ai-test.toml`; it does not target Jumbula Master/Production. Dashboard variables are preserved, and existing secrets are not deleted by deployment. 
+
+Example from the existing repository root in PowerShell:
+
+```powershell
+git fetch origin; git worktree add --detach ..\parent-agent-qa-test origin/feat/parent-agent-phase-b-verify; if ($LASTEXITCODE -ne 0) { throw "Worktree creation failed" }; Push-Location ..\parent-agent-qa-test; try { .\scripts\deploy-private-qa.ps1 } finally { Pop-Location }
+```
+
+Do not run the script from the original worktree. It stops on a dirty worktree, wrong repository, wrong Worker config, account mismatch or missing explicit confirmation. After deployment, verify the new version in Cloudflare Deployments before the read-only catalog smoke. AI stays disabled. 
