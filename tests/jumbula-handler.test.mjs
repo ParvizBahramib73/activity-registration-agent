@@ -8,15 +8,15 @@ const secret='local-test-secret-'.padEnd(48,'x');
 const widget='123e4567-e89b-42d3-a456-426614174000';
 const mapping=JSON.stringify({'demo-club':{environment:'qa',webConnectId:widget,businessDomain:'demo-club',enabled:true,scopeType:'business',sandboxApproved:true}});
 function budget(status=204){const calls=[];const stub={fetch:async(url,init)=>{calls.push({url,init});return new Response(null,{status});}};return {calls,binding:{idFromName:name=>name,get:()=>stub}};}
-function request({token=secret,origin='https://private-test.example',body={filter:{offset:0,limit:50}},tenant='demo-club'}={}){
- return new Request('https://private-test.example/api/internal/jumbula/'+tenant+'/activities',{method:'POST',headers:{'Content-Type':'application/json',...(token===null?{}:{Authorization:'Bearer '+token}),...(origin===null?{}:{Origin:origin})},body:JSON.stringify(body)});
+function request({token=secret,origin='https://private-test.example',body={filter:{offset:0,limit:50}},tenant='demo-club',endpoint='activities'}={}){
+ return new Request('https://private-test.example/api/internal/jumbula/'+tenant+'/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json',...(token===null?{}:{Authorization:'Bearer '+token}),...(origin===null?{}:{Origin:origin})},body:JSON.stringify(body)});
 }
 function env(overrides={}){const b=budget();return {JUMBULA_QA_ENABLED:'true',JUMBULA_INTERNAL_TOKEN:secret,JUMBULA_TENANT_MAP:mapping,INFERENCE_BUDGET:b.binding,_budgetCalls:b.calls,...overrides};}
 const activityId='f0000000-0000-4000-8000-000000000001';
 const payloads={
  '/GetWebConnectFilter':{success:true,data:{filters:{filter:null},defaultFilterValues:[]}},
  '/GetConfigurationSetting':{success:true,data:{availableViews:{tileView:true,calendarView:false,gridView:false},defaultView:'tilesView',widgetColumns:{description:true,dayAndTime:true,programDates:true,priceRange:true},enableMultipleProgramRegister:false,enableCrossDomainTracking:false,showDefaultImage:false}},
- '/GetWebConnectActivities':{success:true,data:{result:[{activityId,activityType:'Class',name:'QA Soccer',business:{domain:'demo-club',currency:'USD',timeZone:'UTC'},priceRange:{minimum:100,maximum:120},restriction:{ageType:'age',minimumAge:8,maximumAge:12},day:[],spotLeft:10,isExpired:false,isFrozen:false,registration:{eligible:'Regular',expressButtonTitle:'Register',disableReason:''}}],totalCount:1,pageCount:1,currentPage:1,limit:50,offset:0}},
+ '/GetWebConnectActivities':{success:true,data:{result:[{activityId,activityType:'Class',name:'QA Soccer',business:{domain:'demo-club',currency:'USD',timeZone:'UTC'},priceRange:{minimum:100,maximum:120},restriction:{ageType:'age',minimumAge:8,maximumAge:12},category:[{category:'Soccer',subCategory:[]}],day:[{dayOfWeek:'Saturday',startTime:'09:00',endTime:'10:00'}],spotLeft:10,isExpired:false,isFrozen:false,registration:{eligible:'Regular',expressButtonTitle:'Register',disableReason:''}}],totalCount:1,pageCount:1,currentPage:1,limit:50,offset:0}},
  '/GetWebConnectActivitiesSessions':{success:true,data:{activitySession:[{activityId,activityName:'QA Soccer',timeZone:'UTC',session:[]}],totalCount:1,pageCount:1,currentPage:1,limit:50,offset:0}}
 };
 const payload=url=>payloads[Object.keys(payloads).find(suffix=>url.endsWith(suffix))]??{success:false};
@@ -87,4 +87,21 @@ test('Jumbula QA console has no external scripts or persistent token storage',as
  const html=await readFile(new URL('../apps/demo/jumbula-console.html',import.meta.url),'utf8');
  assert.match(html,/type="password"/);assert.match(html,/token\.value=''/);
  assert.doesNotMatch(html,/<script[^>]+src=/i);assert.doesNotMatch(html,/localStorage|sessionStorage/);
+});
+
+test('private recommendations route applies deterministic criteria to normalized Jumbula data',async()=>{
+ const calls=[];const handler=createJumbulaHandler({fetchImpl:async(url,init)=>{calls.push({url,init});return Response.json(payload(url));}});
+ const e=env();const response=await handler(request({endpoint:'recommendations',body:{filter:{offset:0,limit:50},criteria:{age:10,activity:'Soccer',day:'Saturday',maxPrice:'120',currency:'USD'}}}),e);
+ const body=await response.json();
+ assert.equal(response.status,200);assert.equal(body.data.summary.matched,1);
+ assert.equal(body.data.matches[0].name,'QA Soccer');
+ assert.equal(body.data.matches[0].recommendationState,'eligible');
+ assert.equal(calls.length,4);assert.equal(e._budgetCalls.length,1);
+});
+test('private recommendations route rejects incomplete budget and unknown criteria before upstream calls',async()=>{
+ let upstream=0;const handler=createJumbulaHandler({fetchImpl:async()=>{upstream++;return Response.json({});}});
+ const e=env();
+ assert.equal((await handler(request({endpoint:'recommendations',body:{criteria:{maxPrice:'100'}}}),e)).status,400);
+ assert.equal((await handler(request({endpoint:'recommendations',body:{criteria:{age:8,tenantKey:'other'}}}),e)).status,400);
+ assert.equal(upstream,0);assert.equal(e._budgetCalls.length,0);
 });
