@@ -148,3 +148,10 @@ test('AI model cannot inject tenant or registration data into search criteria',a
  const response=await handler(request({endpoint:'recommendations',body:{message:'My child is 8.'}}),e);
  assert.equal(response.status,422);assert.equal(upstream,0);
 });
+
+test('AI inference budget exhaustion stops intent extraction before model or catalog calls',async()=>{
+ let aiCalls=0,upstream=0;const handler=createJumbulaHandler({fetchImpl:async()=>{upstream++;return Response.json({});}});
+ const b=budget(429);const e=env({ENABLE_AI:'true',AI:{run:async()=>{aiCalls++;return {}; }},INFERENCE_BUDGET:b.binding,_budgetCalls:b.calls});
+ const response=await handler(request({endpoint:'recommendations',body:{message:'My child is 8.'}}),e);
+ assert.equal(response.status,429);assert.equal(aiCalls,0);assert.equal(upstream,0);
+});
