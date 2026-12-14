@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {normalizeJumbulaCatalog,JumbulaContractError} from '../backend/integrations/jumbula/normalizer.mjs';
 
-const tenant={tenantKey:'razi-qa',environment:'qa',businessDomain:'razi-club',familyHubOrigin:'https://family.greenteaplanet.com'};
+const tenant={tenantKey:'razi-qa',environment:'qa',businessDomain:'razi-club',familyHubOrigin:'https://family.greenteaplanet.com',enabled:true,sandboxApproved:true,scopeType:'business'};
 const receivedAt='2026-12-14T12:00:00.000Z';
 const activity={
  activityId:'f0000000-0000-4000-8000-000000000001',
@@ -151,4 +151,10 @@ test('restriction null and omission preserve age-bound provenance',()=>{
  assert.equal(explicitNull.fieldProvenance.maxAge.state,'explicitNull');
  assert.equal(missing.fieldProvenance.minAge.state,'missing');
  assert.equal(missing.fieldProvenance.maxAge.state,'missing');
+});
+
+test('normalizer rejects unapproved, partner-owned and production tenant contexts',()=>{
+ for(const patch of [{enabled:false},{sandboxApproved:false},{scopeType:'partner'},{environment:'production'}]){
+  assert.throws(()=>normalizeJumbulaCatalog({tenant:{...tenant,...patch},activitiesResponse:activityResponse}),/trusted, provisioned sandbox business tenant/);
+ }
 });
