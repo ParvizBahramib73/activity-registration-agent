@@ -27,6 +27,9 @@ Coverage includes:
 17. Invalid envelopes and collection shapes fail closed.
 18. Private handler fetches four endpoint responses and returns normalized records; no-token/no-cookie upstream behavior remains asserted.
 19. QA route authentication, same-origin, tenant allowlist and Durable Object budget remain covered by handler tests.
+20. Normalizer rejects unapproved, disabled, production and partner-owned tenant contexts.
+21. Nested explicit-null business metadata and missing/null restriction provenance are preserved.
+22. Missing, explicit-null and observed-empty session collections remain distinct.
 
 ## Synthetic-only execution
 The supplied `JUMBULA_SYNTHETIC_RESPONSE_FIXTURES.json` explicitly labels all cases as fictional source-shaped bodies, not captured Gateway responses. The automated mapper tests use independently constructed fictional in-memory DTOs matching the inspected source contract. Neither suite uses a live API response.
@@ -42,4 +45,4 @@ The supplied `JUMBULA_SYNTHETIC_RESPONSE_FIXTURES.json` explicitly labels all ca
 
 ## Latest CI evidence
 GitHub Actions run: https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49259416764
-Node tests: 85 passed, 0 failed; Chromium browser tests: 8 passed; Cloudflare Wrangler preview and AI-test dry-run builds: both passed. The workflow completed successfully.
+Latest Node run: 89 passed, 0 failed; Cloudflare Wrangler preview and AI-test dry-run builds passed. Chromium browser job is still running for the latest commit; prior completed run passed 8/8.
