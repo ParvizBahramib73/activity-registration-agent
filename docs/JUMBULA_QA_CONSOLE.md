@@ -1,0 +1,56 @@
+# Private Jumbula QA catalog console
+
+## Purpose
+A disabled-by-default, authenticated, read-only smoke-test route for an API-owner-approved synthetic QA WebConnect widget. It is separate from the public demo and does not invoke the AI model.
+
+## Current safety defaults
+- `JUMBULA_QA_ENABLED=false` in all Wrangler configurations.
+- `JUMBULA_TENANT_MAP={}` in all Wrangler configurations.
+- `JUMBULA_INTERNAL_TOKEN` is not in source control and must be created as a Cloudflare Worker secret.
+- Only QA and development are supported by the tenant resolver; production is rejected.
+- This pilot resolver accepts only explicitly enabled, approved, business-owned widgets. Partner-owned widgets are intentionally excluded.
+- No real API calls are made by CI; tests inject mocked fetch responses.
+- The route requires a same-origin browser request (or a non-browser request with no Origin header), a 40–256 character bearer token, a server-side allowlist mapping and the private Worker budget Durable Object.
+- Per-tenant read budget: 20 requests/minute and 200/day. Each console action causes two upstream reads because GetWebConnectFilter is checked first, then GetWebConnectActivities.
+- Request and response sizes are bounded; no CORS access is enabled.
+
+## Route
+`POST /api/internal/jumbula/{tenantKey}/activities`
+
+Example body:
+```json
+{"filter":{"offset":0,"limit":50}}
+```
+The only accepted top-level body field is `filter`. Filter fields are checked against the source-discovered WebConnect filter allowlist.
+
+## Provisioning — only after approval
+1. Confirm the API/product owner approves this independent Worker for headless QA catalog reads.
+2. Obtain a synthetic, active, business-owned QA WebConnect GUID and its Business Domain. Do not use production or partner widget IDs.
+3. In the Cloudflare dashboard for **activity-registration-agent-ai-test only**, create a random secret named `JUMBULA_INTERNAL_TOKEN` (at least 40 characters). Never put it in Wrangler TOML, GitHub, chat, or the browser source.
+4. Configure the Worker variables `JUMBULA_QA_ENABLED=true` and `JUMBULA_TENANT_MAP` with the approved mapping, for example:
+```json
+{
+  "demo-club": {
+    "environment": "qa",
+    "webConnectId": "123e4567-e89b-42d3-a456-426614174000",
+    "businessDomain": "demo-club",
+    "enabled": true,
+    "scopeType": "business",
+    "sandboxApproved": true
+  }
+}
+```
+The GUID and domain above are synthetic examples only. Never copy them as real configuration.
+5. Keep `ENABLE_AI=false`. This console does not need AI.
+6. Open `/jumbula-console.html` on the private AI-test Worker. Enter the provisioned tenant key and secret locally, then request the first page.
+7. Review the returned catalog response for synthetic public activity data. Do not share raw responses until checked for personal or confidential fields.
+8. After the smoke test, set `JUMBULA_QA_ENABLED=false` or remove the secret. Keep the public demo disabled.
+
+## Disable / rollback
+Set `JUMBULA_QA_ENABLED=false` on the private Worker. The route immediately returns 404. Remove `JUMBULA_INTERNAL_TOKEN` if the test is complete. No ActivityGate changes are required for this demo-only test, but the inactive-widget preflight is best-effort and not atomic. Do not use this as customer-production authorization.
+
+## Known limitations
+- ActivityGate's three public reads (activities, sessions, configuration) do not check active widget status. The Worker preflights GetWebConnectFilter, but a widget could be disabled between the preflight and the following read. A server-side fix is still required before customer rollout.
+- The current endpoint returns the raw WebConnect catalog DTO to the private console. It is not normalized for AI recommendations yet.
+- API response fixtures and deployed QA behavior must be reviewed before wiring this adapter into the parent-facing widget.
+- FamilyHub guest-cart continuity after login remains untested.
