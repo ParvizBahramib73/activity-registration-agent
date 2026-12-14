@@ -41,6 +41,10 @@ The client permits only the Swagger host observed in the audit, HTTPS, bearer to
 ## Non-goals
 No parent/family API, child data, cart writes, registration mutation, payment, webhook, production deployment, or live model enablement.
 
+
+## Verification — 2026-12-14
+GitHub Actions run https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49229493265 on commit 80bfebc22f7d8fa1663cf6d45ed4a87609bc9f33: 58/58 Node tests passed, 8/8 Chromium tests passed, and both Wrangler public/private dry-run builds passed. All API tests use mocked fetch; no live Gateway, OAuth, FamilyHub navigation, login or guest cart was tested. The client remains unconnected to Worker routes.
+
 ## Evidence status
 CONFIRMED from source audit: endpoint paths, filter field names, observed bearer usage, FamilyHub URL encoding/hosts.
 INFERRED: the read-only adapter boundary is suitable for the first pilot.
