@@ -9,7 +9,7 @@ export function resolveJumbulaTenantConfig(tenantKey,serializedConfig){
  if(typeof serializedConfig!=='string'||serializedConfig.length>32768)throw new TypeError('Jumbula tenant mapping unavailable');
  let config;try{config=JSON.parse(serializedConfig);}catch{throw new TypeError('Invalid Jumbula tenant mapping');}
  if(!config||typeof config!=='object'||Array.isArray(config)||Object.keys(config).length>100)throw new TypeError('Invalid Jumbula tenant mapping');
- const entry=config[tenantKey];
+ const entry=Object.hasOwn(config,tenantKey)?config[tenantKey]:null;
  const allowedKeys=['environment','webConnectId','businessDomain','enabled','scopeType','sandboxApproved'];
  if(!entry||typeof entry!=='object'||Array.isArray(entry)||Object.keys(entry).some(k=>!allowedKeys.includes(k)))throw new TypeError('Tenant is not provisioned');
  if(entry.enabled!==true||entry.sandboxApproved!==true)throw new TypeError('Tenant is not enabled for approved sandbox use');

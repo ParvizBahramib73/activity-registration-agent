@@ -51,3 +51,13 @@ test('Jumbula snapshots reserve four upstream reads atomically per tenant',async
  assert.equal(state.perMinute,20);assert.equal(state.daily,20);
  assert.equal((await budget.fetch(makeRequest())).status,429);
 });
+
+
+test('concurrent QA snapshots respect the five-unit business budget',async()=>{
+ let state;let queued=Promise.resolve();
+ const storage={transaction(fn){const result=queued.then(()=>fn({get:async()=>state,put:async(key,value)=>{state=value;}}));queued=result.catch(()=>{});return result;}};
+ const budget=new InferenceBudget({storage});
+ const requests=Array.from({length:12},()=>budget.fetch(new Request('https://budget.internal/reserve-jumbula',{method:'POST',body:JSON.stringify({tenantKey:'test-club',units:5})})));
+ const statuses=(await Promise.all(requests)).map(response=>response.status);
+ assert.equal(statuses.filter(status=>status===204).length,4);assert.equal(statuses.filter(status=>status===429).length,8);assert.equal(state.daily,20);
+});

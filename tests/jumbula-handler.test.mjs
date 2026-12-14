@@ -14,8 +14,10 @@ function request({token=secret,origin='https://private-test.example',body={filte
 }
 function env(overrides={}){const b=budget();return {JUMBULA_QA_ENABLED:'true',JUMBULA_INTERNAL_TOKEN:secret,JUMBULA_TENANT_MAP:mapping,INFERENCE_BUDGET:b.binding,_budgetCalls:b.calls,...overrides};}
 const activityId='f0000000-0000-4000-8000-000000000001';
+const upstreamToken='synthetic.qa-bearer.for-tests';
 const payloads={
- '/GetWebConnectFilter':{success:true,data:{filters:{filter:null},defaultFilterValues:[]}},
+ '/anonymous-token':{success:true,tokenType:'Bearer',expiresIn:600,accessToken:upstreamToken},
+ '/GetWebConnectFilter':{success:true,data:{filters:{filter:{}},defaultFilterValues:[]}},
  '/GetConfigurationSetting':{success:true,data:{availableViews:{tileView:true,calendarView:false,gridView:false},defaultView:'tilesView',widgetColumns:{description:true,dayAndTime:true,programDates:true,priceRange:true},enableMultipleProgramRegister:false,enableCrossDomainTracking:false,showDefaultImage:false}},
  '/GetWebConnectActivities':{success:true,data:{result:[{activityId,activityType:'Class',name:'QA Soccer',business:{domain:'demo-club',currency:'USD',timeZone:'UTC'},priceRange:{minimum:100,maximum:120},restriction:{ageType:'age',minimumAge:8,maximumAge:12},category:[{category:'Soccer',subCategory:[]}],day:[{dayOfWeek:'Saturday',startTime:'09:00',endTime:'10:00'}],spotLeft:10,isExpired:false,isFrozen:false,registration:{eligible:'Regular',expressButtonTitle:'Register',disableReason:''}}],totalCount:1,pageCount:1,currentPage:1,limit:50,offset:0}},
  '/GetWebConnectActivitiesSessions':{success:true,data:{activitySession:[{activityId,activityName:'QA Soccer',timeZone:'UTC',session:[]}],totalCount:1,pageCount:1,currentPage:1,limit:50,offset:0}}
@@ -33,19 +35,25 @@ test('private Jumbula route requires a strong bearer token and same-origin reque
  assert.equal((await handler(request({origin:'https://attacker.example'}),e)).status,401);
  assert.equal((await handler(request(),{...e,JUMBULA_INTERNAL_TOKEN:'short'})).status,401);
 });
-test('valid QA request fetches four anonymous reads and returns normalized catalog data',async()=>{
+test('private QA request bootstraps a bearer then reads and normalizes the catalog',async()=>{
  const calls=[];const handler=createJumbulaHandler({fetchImpl:async(url,init)=>{calls.push({url,init});return Response.json(payload(url));}});
  const e=env();const response=await handler(request(),e);const body=await response.json();
  assert.equal(response.status,200);assert.equal(body.source,'jumbula-qa');assert.equal(body.readOnly,true);
  assert.equal(body.data.items.length,1);assert.equal(body.data.items[0].name,'QA Soccer');
  assert.equal(body.data.items[0].businessDomain,'demo-club');
  assert.equal(body.data.items[0].familyHubUrl.startsWith('https://family.greenteaplanet.com/demo-club/activity-page/'),true);
- assert.deepEqual(calls.map(call=>call.url.split('/').at(-1)),['GetWebConnectFilter','GetConfigurationSetting','GetWebConnectActivities','GetWebConnectActivitiesSessions']);
- assert.equal(calls.length,4);
- for(const call of calls){assert.equal(call.init.headers.Authorization,undefined);assert.equal(call.init.credentials,'omit');}
- assert.deepEqual(calls.map(call=>call.init.method),['GET','GET','POST','POST']);
+ assert.deepEqual(calls.map(call=>call.url.split('/').at(-1)),['anonymous-token','GetWebConnectFilter','GetConfigurationSetting','GetWebConnectActivities','GetWebConnectActivitiesSessions']);
+ assert.equal(calls.length,5);
+ const [bootstrap,...reads]=calls;
+ assert.equal(bootstrap.url,'https://apigateway.greenteaplanet.com/v1/Oauth/anonymous-token');
+ assert.deepEqual(JSON.parse(bootstrap.init.body),{businessDomain:'demo-club'});
+ assert.deepEqual(bootstrap.init.headers,{Accept:'application/json','Content-Type':'application/json'});
+ for(const call of reads)assert.equal(call.init.headers.Authorization,'Bearer '+upstreamToken);
+ for(const call of calls){assert.equal(call.init.credentials,'omit');assert.equal(call.init.redirect,'error');}
+ assert.equal(JSON.stringify(body).includes(upstreamToken),false);
+ assert.deepEqual(calls.map(call=>call.init.method),['POST','GET','GET','POST','POST']);
  assert.equal(e._budgetCalls.length,1);
- assert.deepEqual(JSON.parse(e._budgetCalls[0].init.body),{tenantKey:'demo-club',units:4});
+ assert.deepEqual(JSON.parse(e._budgetCalls[0].init.body),{tenantKey:'demo-club',units:5});
 });
 test('invalid filters and unprovisioned tenants never call Jumbula',async()=>{
  let upstream=0;const handler=createJumbulaHandler({fetchImpl:async()=>{upstream++;return Response.json(payload);}});
@@ -74,17 +82,13 @@ test('private console token comparison rejects malformed values',async()=>{
  assert.equal(await authorizeJumbulaConsole(request({token:'bad'}),env()),false);
  assert.equal(await authorizeJumbulaConsole(request({origin:'https://evil.example'}),env()),false);
 });
-test('per-tenant read budget charges four upstream reads per snapshot',()=>{
+test('per-tenant read budget charges five upstream requests per QA snapshot',()=>{
  let state=null;let now=Date.UTC(2026,11,14,12,0,0);
- for(let i=0;i<JUMBULA_MINUTE_LIMIT/4;i++){state=reserveJumbulaRead(state,now);assert.ok(state);}
- assert.equal(state.perMinute,JUMBULA_MINUTE_LIMIT);
- assert.equal(reserveJumbulaRead(state,now),null);
- now+=60000;state=reserveJumbulaRead(state,now);assert.ok(state);
- const day=Math.floor(now/86400000),minute=Math.floor(now/60000);
- const almostFull={day,minute,daily:JUMBULA_DAILY_LIMIT-4,perMinute:0};
- const finalSlot=reserveJumbulaRead(almostFull,now);assert.equal(finalSlot.daily,JUMBULA_DAILY_LIMIT);
- assert.equal(reserveJumbulaRead(finalSlot,now),null);
- assert.ok(JUMBULA_DAILY_LIMIT>JUMBULA_MINUTE_LIMIT);
+ for(let i=0;i<JUMBULA_MINUTE_LIMIT/5;i++){state=reserveJumbulaRead(state,now,5);assert.ok(state);}
+ assert.equal(state.perMinute,JUMBULA_MINUTE_LIMIT);assert.equal(reserveJumbulaRead(state,now,5),null);
+ now+=60000;state=reserveJumbulaRead(state,now,5);assert.ok(state);
+ const day=Math.floor(now/86400000),minute=Math.floor(now/60000);const almostFull={day,minute,daily:JUMBULA_DAILY_LIMIT-5,perMinute:0};
+ const finalSlot=reserveJumbulaRead(almostFull,now,5);assert.equal(finalSlot.daily,JUMBULA_DAILY_LIMIT);assert.equal(reserveJumbulaRead(finalSlot,now,5),null);assert.ok(JUMBULA_DAILY_LIMIT>JUMBULA_MINUTE_LIMIT);
 });
 test('Jumbula QA console has no external scripts or persistent token storage',async()=>{
  const html=await readFile(new URL('../apps/demo/jumbula-console.html',import.meta.url),'utf8');
@@ -100,7 +104,7 @@ test('private recommendations route applies deterministic criteria to normalized
  assert.equal(response.status,200);assert.equal(body.data.summary.matched,1);
  assert.equal(body.data.matches[0].name,'QA Soccer');
  assert.equal(body.data.matches[0].recommendationState,'eligible');
- assert.equal(calls.length,4);assert.equal(e._budgetCalls.length,1);
+ assert.equal(calls.length,5);assert.equal(e._budgetCalls.length,1);
 });
 test('private recommendations route rejects incomplete budget and unknown criteria before upstream calls',async()=>{
  let upstream=0;const handler=createJumbulaHandler({fetchImpl:async()=>{upstream++;return Response.json({});}});
@@ -125,9 +129,9 @@ test('private message route extracts explicit criteria with AI then runs determi
  const body=await response.json();
  assert.equal(response.status,200);assert.equal(aiCalls,1);
  assert.deepEqual(body.data.criteria,{age:10,activity:'Soccer',day:'Saturday',maxPrice:'120',currency:'USD'});
- assert.equal(body.data.summary.matched,1);assert.equal(upstream.length,4);
+ assert.equal(body.data.summary.matched,1);assert.equal(upstream.length,5);
  assert.equal(e._budgetCalls.length,2);
- assert.equal(JSON.parse(e._budgetCalls[1].init.body).units,4);
+ assert.equal(JSON.parse(e._budgetCalls[1].init.body).units,5);
 });
 test('private message route asks for age without querying the catalog when age is unknown',async()=>{
  let upstream=0,aiCalls=0;const handler=createJumbulaHandler({fetchImpl:async()=>{upstream++;return Response.json({});}});
@@ -154,4 +158,46 @@ test('AI inference budget exhaustion stops intent extraction before model or cat
  const b=budget(429);const e=env({ENABLE_AI:'true',AI:{run:async()=>{aiCalls++;return {}; }},INFERENCE_BUDGET:b.binding,_budgetCalls:b.calls});
  const response=await handler(request({endpoint:'recommendations',body:{message:'My child is 8.'}}),e);
  assert.equal(response.status,429);assert.equal(aiCalls,0);assert.equal(upstream,0);
+});
+
+
+test('QA preflight fails closed on forbidden, failed and malformed filter responses',async()=>{
+ for(const response of [Response.json({}, {status:401}),Response.json({}, {status:403}),Response.json({}, {status:500}),Response.json({success:false,data:{filters:{filter:{}}}}),Response.json({success:true,data:{filters:{filter:null}}})]){
+  const calls=[];const handler=createJumbulaHandler({fetchImpl:async url=>{calls.push(url.split('/').at(-1));return url.endsWith('/anonymous-token')?Response.json(payload(url)):response;}});
+  assert.equal((await handler(request(),env())).status,502);assert.deepEqual(calls,['anonymous-token','GetWebConnectFilter']);
+ }
+});
+
+test('QA bootstrap failure stops before preflight and does not echo upstream data',async()=>{
+ const calls=[];const handler=createJumbulaHandler({fetchImpl:async url=>{calls.push(url.split('/').at(-1));return Response.json({success:false,accessToken:upstreamToken,tokenType:'Bearer'});}});
+ const response=await handler(request(),env());assert.equal(response.status,502);assert.deepEqual(calls,['anonymous-token']);assert.equal((await response.text()).includes(upstreamToken),false);
+});
+
+test('QA bearer is neither returned nor logged when upstream echoes it',async t=>{
+ const logs=['log','info','warn','error','debug'].map(method=>t.mock.method(console,method,()=>{}));const calls=[];
+ const handler=createJumbulaHandler({fetchImpl:async url=>{calls.push(url.split('/').at(-1));if(url.endsWith('/GetConfigurationSetting'))return Response.json({success:true,data:{unexpected:upstreamToken}});return Response.json(payload(url));}});
+ const response=await handler(request(),env());assert.equal(response.status,502);assert.equal((await response.text()).includes(upstreamToken),false);assert.equal(logs.every(log=>log.mock.callCount()===0),true);assert.deepEqual(calls,['anonymous-token','GetWebConnectFilter','GetConfigurationSetting']);
+});
+
+test('private development catalog does not bootstrap or send a QA bearer',async()=>{
+ const calls=[];const handler=createJumbulaHandler({fetchImpl:async(url,init)=>{calls.push({url,init});return Response.json(payload(url));}});
+ const e=env({JUMBULA_TENANT_MAP:mapping.replace('"environment":"qa"','"environment":"development"')});
+ assert.equal((await handler(request(),e)).status,200);assert.equal(calls.length,4);assert.equal(calls.every(({url,init})=>new URL(url).hostname==='apigateway.aftersearch.com'&&init.headers.Authorization===undefined),true);assert.equal(JSON.parse(e._budgetCalls[0].init.body).units,4);
+});
+
+test('QA catalog aliases share a business budget and cannot override tenant config',async()=>{
+ const objectNames=[];const e=env({JUMBULA_TENANT_MAP:JSON.stringify({...JSON.parse(mapping),alias:{...JSON.parse(mapping)['demo-club'],businessDomain:'DEMO-CLUB'}}),INFERENCE_BUDGET:{idFromName:name=>{objectNames.push(name);return name;},get:()=>({fetch:async()=>new Response(null,{status:429})})}});
+ const handler=createJumbulaHandler({fetchImpl:async()=>assert.fail('Budget denial must block token issuance')});
+ assert.equal((await handler(request(),e)).status,429);assert.equal((await handler(request({tenant:'alias'}),e)).status,429);assert.equal(objectNames.length,2);assert.equal(objectNames[0],objectNames[1]);assert.equal((await handler(request({body:{filter:{businessDomain:'unapproved'}}}),e)).status,400);
+});
+
+test('QA stops before the next catalog call when the bearer expires during the snapshot',async t=>{
+ let now=10000;t.mock.method(Date,'now',()=>now);const operations=[];
+ const handler=createJumbulaHandler({fetchImpl:async url=>{operations.push(url.split('/').at(-1));if(url.endsWith('/anonymous-token'))return Response.json({...payload(url),expiresIn:1});now=11000;return Response.json(payload(url));}});
+ assert.equal((await handler(request(),env())).status,502);assert.deepEqual(operations,['anonymous-token','GetWebConnectFilter']);
+});
+
+test('QA authorization failure after filters stops the remaining catalog requests',async()=>{
+ const operations=[];const handler=createJumbulaHandler({fetchImpl:async url=>{operations.push(url.split('/').at(-1));return url.endsWith('/GetConfigurationSetting')?new Response(null,{status:403}):Response.json(payload(url));}});
+ assert.equal((await handler(request(),env())).status,502);assert.deepEqual(operations,['anonymous-token','GetWebConnectFilter','GetConfigurationSetting']);
 });

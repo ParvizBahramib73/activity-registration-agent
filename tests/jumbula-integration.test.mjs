@@ -65,6 +65,8 @@ test('supports QA and development FamilyHub hosts and activity-domain fallback',
 });
 test('rejects unsafe FamilyHub hosts, domains and missing identifiers',()=>{
  for(const args of [
+ {origin:'https://user@family.greenteaplanet.com',bizDomain:'club',activityId:'a',activityType:'class'},
+ {origin:'https://family.greenteaplanet.com',bizDomain:'..',activityId:'a',activityType:'class'},
  {origin:'https://evil.example',bizDomain:'club',activityId:'a',activityType:'class'},
  {origin:'https://family.jumbula.com',bizDomain:'../evil',activityId:'a',activityType:'class'},
  {origin:'https://family.jumbula.com',bizDomain:'club',activityId:'',activityType:'class'},
@@ -85,4 +87,10 @@ test('tenant resolver rejects user-controlled, unknown, inactive, unapproved, pa
  for(const patch of [{enabled:false},{sandboxApproved:false},{scopeType:'partner'},{environment:'production'},{webConnectId:'not-guid'},{businessDomain:'../evil'},{apiBaseUrl:'https://attacker.test'}]){
   assert.throws(()=>resolveJumbulaTenantConfig('brightkids',JSON.stringify({brightkids:{...entry,...patch}})));
  }
+});
+
+
+test('cancels an oversized chunked response without trusting Content-Length',async()=>{
+ let cancelled=false;const response=new Response(new ReadableStream({start(controller){controller.enqueue(new Uint8Array(1025));},cancel(){cancelled=true;}}),{headers:{'Content-Type':'application/json'}});
+ const client=new JumbulaWebConnectClient({...base,maxResponseBytes:1024,fetchImpl:async()=>response});await assert.rejects(client.getFilters(),/too large/);assert.equal(cancelled,true);
 });

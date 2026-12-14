@@ -20,12 +20,13 @@ async function reserveJumbulaInference(env){
   return response.status===204;
  }catch{return false;}
 }
-async function reserveTenantRead(env,tenantKey){
+async function reserveTenantRead(env,tenant,units){
  if(!env.INFERENCE_BUDGET)return false;
  try{
-  const id=env.INFERENCE_BUDGET.idFromName('jumbula-read:'+tenantKey);
+  const scope=tenant.environment==='qa'?'jumbula-read:qa-business:'+tenant.businessDomain.toLowerCase():'jumbula-read:'+tenant.tenantKey;
+  const id=env.INFERENCE_BUDGET.idFromName(scope);
   const stub=env.INFERENCE_BUDGET.get(id);
-  const response=await stub.fetch('https://budget.internal/reserve-jumbula',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tenantKey,units:4})});
+  const response=await stub.fetch('https://budget.internal/reserve-jumbula',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tenantKey:tenant.tenantKey,units})});
   return response.status===204;
  }catch{return false;}
 }
@@ -58,10 +59,11 @@ export function createJumbulaHandler({fetchImpl=globalThis.fetch}={}){
    }else if(match[2]==='recommendations')criteria=validateJumbulaCriteria(body.criteria??{});
    if(match[2]==='recommendations'&&criteria.age===undefined)return json({error:'Child age is required for recommendations'},400);
   }catch{return json({error:'Invalid catalog filter or recommendation criteria'},400);}
-  if(!await reserveTenantRead(env,tenant.tenantKey))return json({error:'QA read budget unavailable or exhausted'},429);
+  const useQaAnonymousToken=tenant.environment==='qa';
+  if(!await reserveTenantRead(env,tenant,useQaAnonymousToken?5:4))return json({error:'QA read budget unavailable or exhausted'},429);
   try{
    const client=new JumbulaWebConnectClient({baseUrl:tenant.apiBaseUrl,webConnectId:tenant.webConnectId,fetchImpl});
-   const snapshot=await client.getCatalogSnapshot(filter);
+   const snapshot=useQaAnonymousToken?await client.getPrivateQaCatalogSnapshot(tenant.businessDomain,filter):await client.getCatalogSnapshot(filter);
    const normalized=normalizeJumbulaCatalog({tenant,...snapshot,receivedAt:new Date().toISOString()});
    const data=match[2]==='recommendations'?{criteria,catalogSummary:{total:normalized.items.length,quarantined:normalized.quarantined.length,pagination:normalized.pagination},...discoverJumbula({catalog:normalized,criteria})}:normalized;
    return json({status:'ok',source:'jumbula-qa',tenantKey:tenant.tenantKey,readOnly:true,data});

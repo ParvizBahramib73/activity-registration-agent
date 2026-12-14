@@ -1,4 +1,5 @@
-const API_ORIGINS=new Set(['https://apigateway.jumbula.com','https://apigateway.greenteaplanet.com','https://apigateway.aftersearch.com']);
+const QA_ORIGIN='https://apigateway.greenteaplanet.com';
+const API_ORIGINS=new Set(['https://apigateway.jumbula.com',QA_ORIGIN,'https://apigateway.aftersearch.com']);
 const FILTER_FIELDS=new Set(['activityId','age','grade','day','startDate','endDate','startTime','endTime','hasInPerson','hasOnline','addressName','address','subCategory','minimumPrice','maximumPrice','activityType','instructor','hasEarlyBird','hasMale','hasFemale','offset','limit']);
 const ARRAY_FIELDS=new Set(['activityId','age','grade','day','addressName','address','subCategory','activityType','instructor']);
 const BOOLEAN_FIELDS=new Set(['hasInPerson','hasOnline','hasEarlyBird','hasMale','hasFemale']);
@@ -41,22 +42,41 @@ export class JumbulaWebConnectClient{
   this.webConnectId=encodeURIComponent(validateGuid(webConnectId,'WebConnect ID'));
   this.fetchImpl=fetchImpl;this.timeoutMs=timeoutMs;this.maxResponseBytes=maxResponseBytes;
  }
- async #request(path,method='GET',body){
-  const response=await this.fetchImpl(this.base+path,{method,headers:{Accept:'application/json',...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)}),redirect:'error',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(this.timeoutMs)});
-  if(!response.ok)throw new Error('Jumbula API request failed with status '+response.status);
+ async #request(path,method='GET',body,token){
+  const response=await this.fetchImpl(this.base+path,{method,headers:{Accept:'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)}),redirect:'error',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(this.timeoutMs)});
+  if(!response.ok||((token||path==='/Oauth/anonymous-token')&&response.status!==200))throw new Error('Jumbula API request failed with status '+response.status);
   const type=response.headers.get('content-type')??'';
   if(!type.toLowerCase().includes('application/json'))throw new Error('Unexpected Jumbula API content type');
   const declared=Number(response.headers.get('content-length'));
   if(Number.isFinite(declared)&&declared>this.maxResponseBytes)throw new Error('Jumbula API response too large');
-  let bytes;try{bytes=new Uint8Array(await response.arrayBuffer());}catch{throw new Error('Unable to read Jumbula API response');}
-  if(bytes.byteLength>this.maxResponseBytes)throw new Error('Jumbula API response too large');
-  try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{throw new Error('Invalid Jumbula API JSON response');}
+  const reader=response.body?.getReader();if(!reader)throw new Error('Missing Jumbula API response body');
+  const chunks=[];let size=0;
+  try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>this.maxResponseBytes){void reader.cancel().catch(()=>{});throw new Error('Jumbula API response too large');}chunks.push(value);}}finally{reader.releaseLock();}
+  const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+  let parsed;try{parsed=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{throw new Error('Invalid Jumbula API JSON response');}
+  if(token&&JSON.stringify(parsed).includes(token))throw new Error('Unexpected credential in Jumbula catalog response');
+  return parsed;
  }
  // GetWebConnectFilter is the only audited public read that enforces active widget status.
  // Fail closed before using the other three reads, which do not check active status.
  async #assertWidgetActive(){await this.getFilters();}
  async getConfiguration(){await this.#assertWidgetActive();return this.#request('/WebConnects/'+this.webConnectId+'/GetConfigurationSetting');}
  getFilters(){return this.#request('/WebConnects/'+this.webConnectId+'/GetWebConnectFilter');}
+ async getPrivateQaCatalogSnapshot(businessDomain,filter={}){
+  if(this.base!==QA_ORIGIN+'/v1'||typeof businessDomain!=='string'||!/^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/i.test(businessDomain))throw new TypeError('Invalid private QA tenant');
+  const safeFilter=validateWebConnectFilter(filter);const bootstrapStartedAt=Date.now();
+  const bootstrap=await this.#request('/Oauth/anonymous-token','POST',{businessDomain});const token=bootstrap?.accessToken;
+  if(bootstrap?.success!==true||typeof bootstrap.tokenType!=='string'||bootstrap.tokenType.toLowerCase()!=='bearer'||typeof token!=='string'||token.length>8192||!/^[A-Za-z0-9._~+/-]+=*$/.test(token))throw new Error('Invalid Jumbula anonymous token response');
+  const expiresIn=bootstrap.expiresIn;if(!Number.isSafeInteger(expiresIn)||expiresIn<=0||!Number.isSafeInteger(bootstrapStartedAt+expiresIn*1000))throw new Error('Invalid Jumbula anonymous token lifetime');
+  const expiresAt=bootstrapStartedAt+expiresIn*1000;const path='/WebConnects/'+this.webConnectId;
+  const read=(action,method='GET',body)=>{if(Date.now()>=expiresAt)throw new Error('Jumbula anonymous token expired');return this.#request(path+'/'+action,method,body,token);};
+  const filtersResponse=await read('GetWebConnectFilter');const facets=filtersResponse?.data?.filters?.filter;
+  if(filtersResponse?.success!==true||!facets||typeof facets!=='object'||Array.isArray(facets))throw new Error('Invalid Jumbula filter preflight response');
+  const configurationResponse=await read('GetConfigurationSetting');
+  const activitiesResponse=await read('GetWebConnectActivities','POST',{filter:safeFilter});
+  const sessionsResponse=await read('GetWebConnectActivitiesSessions','POST',{filter:safeFilter});
+  return {configurationResponse,filtersResponse,activitiesResponse,sessionsResponse};
+ }
  async searchActivities(filter={}){const safeFilter=validateWebConnectFilter(filter);await this.#assertWidgetActive();return this.#request('/WebConnects/'+this.webConnectId+'/GetWebConnectActivities','POST',{filter:safeFilter});}
  async getActivitySessions(filter={}){const safeFilter=validateWebConnectFilter(filter);return this.#assertWidgetActive().then(()=>this.#request('/WebConnects/'+this.webConnectId+'/GetWebConnectActivitiesSessions','POST',{filter:safeFilter}));}
  async getCatalogSnapshot(filter={}){
