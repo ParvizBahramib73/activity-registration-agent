@@ -4,7 +4,7 @@ const ARRAY_FIELDS=new Set(['activityId','age','grade','day','addressName','addr
 const BOOLEAN_FIELDS=new Set(['hasInPerson','hasOnline','hasEarlyBird','hasMale','hasFemale']);
 const DATE_FIELDS=new Set(['startDate','endDate','startTime','endTime']);
 function assertText(value,label,max=128){if(typeof value!=='string'||!value.trim()||value.length>max||/[\u0000-\u001f]/.test(value))throw new TypeError('Invalid '+label);return value.trim();}
-function validateFilter(filter={}){
+export function validateWebConnectFilter(filter={}){
  if(!filter||typeof filter!=='object'||Array.isArray(filter)||Object.keys(filter).some(k=>!FILTER_FIELDS.has(k)))throw new TypeError('Invalid WebConnect filter');
  const result={};
  for(const [key,value] of Object.entries(filter)){
@@ -57,6 +57,6 @@ export class JumbulaWebConnectClient{
  async #assertWidgetActive(){await this.getFilters();}
  async getConfiguration(){await this.#assertWidgetActive();return this.#request('/WebConnects/'+this.webConnectId+'/GetConfigurationSetting');}
  getFilters(){return this.#request('/WebConnects/'+this.webConnectId+'/GetWebConnectFilter');}
- async searchActivities(filter={}){const safeFilter=validateFilter(filter);await this.#assertWidgetActive();return this.#request('/WebConnects/'+this.webConnectId+'/GetWebConnectActivities','POST',{filter:safeFilter});}
+ async searchActivities(filter={}){const safeFilter=validateWebConnectFilter(filter);await this.#assertWidgetActive();return this.#request('/WebConnects/'+this.webConnectId+'/GetWebConnectActivities','POST',{filter:safeFilter});}
  async getActivitySessions(filter={}){const safeFilter=validateFilter(filter);await this.#assertWidgetActive();return this.#request('/WebConnects/'+this.webConnectId+'/GetWebConnectActivitiesSessions','POST',{filter:safeFilter});}
 }
