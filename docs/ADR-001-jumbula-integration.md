@@ -1,6 +1,6 @@
 # ADR-001: Jumbula read-only discovery and FamilyHub handoff
 
-- Status: Proposed implementation foundation; live integration NOT enabled.
+- Status: Proposed isolated sandbox foundation; live tenant rollout NOT approved.
 - Date: 2026-12-14
 - Scope: Independent proof of concept only.
 
@@ -11,7 +11,6 @@ Use the four WebConnect v1 catalog endpoints for read-only activity discovery, t
 The Azure DevOps APIGateway audit inspected qa and master:
 - All four catalog actions are explicitly `AllowAnonymous`.
 - The Gateway forwards the four catalog requests to ActivityGate without the caller's Authorization header.
-- The browser widget still acquires an anonymous token, but that token is not used to authorize these four Gateway catalog actions in the inspected source.
 - A Gateway test file asserts no downstream Authorization forwarding for the four public reads. These tests were inspected, not executed.
 - APIGateway qa/master fingerprints matched for the key controller/service/startup files examined.
 
@@ -21,10 +20,23 @@ Operations:
 - GET /v1/WebConnects/{webConnectId}/GetWebConnectFilter
 - GET /v1/WebConnects/{webConnectId}/GetConfigurationSetting
 
-The Gateway route binds `webConnectId` as a Guid. The browser's anonymous-token bootstrap is not required by these four actions in the inspected Gateway source. Deployed ingress behavior and ActivityGate's downstream authorization remain unverified. `AllowAnonymous` is not equivalent to approval for an independent external integration.
+The Gateway route binds `webConnectId` as a Guid. The browser anonymous-token bootstrap is not required by these four actions in the inspected Gateway source. Deployed ingress behavior remains unverified. `AllowAnonymous` is not equivalent to approval for an independent external integration.
+
+## ActivityGate tenant and publication scope
+The ActivityGate audit compared 40 relevant files in qa and master by SHA-256; all 40 matched. The inspected public handlers:
+- Load the persisted WebConnect by GUID and derive BusinessId, nullable PartnerId, direct activity IDs, group IDs and all-activity/group settings from that stored widget.
+- A child/business-owned widget returns activities scoped to its own business.
+- A partner-owned widget intentionally returns its own business plus its linked child businesses. This broader partner scope depends on correct persisted partner relationships.
+- Caller-supplied activity IDs only narrow the already-scoped query; they cannot expand the base scope.
+- The published query excludes deleted, unpublished, frozen, expired and non-qualifying activities/schedules/sessions.
+- All four routes exclude soft-deleted widgets.
+- Only `GetWebConnectFilter` checks that the widget status is active. `GetWebConnectActivities`, `GetWebConnectActivitiesSessions` and `GetConfigurationSetting` do not check active status.
+- Existing unit tests cover child/partner scope, unrelated scope rejection, unpublished/expired filtering, assignments, facets and sessions. No public-read regression test for inactive widgets across all four routes and no end-to-end Gateway → ActivityGate → SQL tenant test were identified. Tests were inspected, not run.
+
+Important: calling `GetWebConnectFilter` immediately before another public read is a best-effort active-widget preflight. It reduces exposure from stale allowlist entries but is not an atomic revocation guarantee; a widget could be disabled between preflight and the subsequent read. The Worker must also require a server-provisioned active allowlist and an API-owner-approved synthetic sandbox widget. Do not represent the preflight as a replacement for a server-side fix to the three handlers.
 
 ## Authentication boundary
-The separate legacy anonymous-token path calls AuthenticationServer, which issues a JWT signed with HMAC-SHA256. This is JWT signing by the server and is distinct from the browser HMAC request signature. The frontend HMAC key is included in the public browser build and is not confidential. The Worker client therefore does not reproduce that HMAC, request an anonymous token, or send a bearer token for the four catalog reads.
+The separate legacy anonymous-token path calls AuthenticationServer, which issues a JWT signed with HMAC-SHA256. This is server-side JWT signing and is distinct from the browser HMAC request signature. The frontend HMAC key is public client material and is not confidential. The Worker client does not reproduce that HMAC, request an anonymous token, or send a bearer token for the four catalog reads.
 
 ## FamilyHub handoff
 The URL emitted by WebConnect is:
@@ -36,38 +48,42 @@ Development host: `https://family.aftersearch.com`
 The link contains no guest cart identifier or parent token. FamilyHub obtains its own anonymous credential/session. Guest cart continuity across its login-origin transition remains NOT TESTED.
 
 ## Implementation in this branch
-- `backend/integrations/jumbula/webconnect-client.mjs`: four fixed read-only operations, three approved host allowlist, HTTPS only, GUID validation, strict filter allowlist, bounded response/timeouts, no cookies, no Authorization header, no redirects.
-- `backend/integrations/jumbula/tenant-config.mjs`: resolves a caller-facing tenant key only against a server-provisioned mapping. It returns the WebConnect GUID, business domain and fixed API/FamilyHub environment pairing. The mapping is not accepted from model output.
+- `backend/integrations/jumbula/webconnect-client.mjs`: four fixed read-only operations, three API host allowlist, HTTPS only, GUID validation, strict filter allowlist, bounded response/timeouts, no cookies, no Authorization header, no redirects. Before Configuration, Activities or Sessions reads, it calls `GetWebConnectFilter`; any error blocks the subsequent read.
+- `backend/integrations/jumbula/tenant-config.mjs`: resolves a tenant key only against server-provisioned mapping. For this pilot it requires `enabled: true`, `sandboxApproved: true`, `scopeType: "business"`, a QA or development environment, a valid WebConnect GUID and business domain. Production and partner-owned widgets are rejected by this pilot resolver.
 - `backend/integrations/jumbula/familyhub-url.mjs`: validates FamilyHub origin and URL segments, then reproduces the observed Base64 + URI encoding.
 - Tests use mocked fetch and synthetic GUIDs only.
 - This client is not wired into public/private Worker routes and no real Gateway request has been made. Public MockProgramService remains unchanged.
 
 ## Server-side tenant mapping shape
-The Worker may be configured with a server-owned JSON mapping (synthetic example only):
+Synthetic example only:
 ```json
 {
   "demo-club": {
     "environment": "qa",
     "webConnectId": "123e4567-e89b-42d3-a456-426614174000",
-    "businessDomain": "demo-club"
+    "businessDomain": "demo-club",
+    "enabled": true,
+    "sandboxApproved": true,
+    "scopeType": "business"
   }
 }
 ```
-Only the tenant key is selected by a fixed route. Widget GUID, business domain and environment come from this server-side mapping, never from the model or an arbitrary browser-supplied URL/ID.
+Only the tenant key is selected by a fixed route. Widget GUID, business domain and environment come from this server-side mapping, never from the model or an arbitrary browser-supplied ID/host. Partner-owned widgets are not supported in this first pilot because their scope intentionally spans linked businesses and requires an explicit reviewed business set.
 
 ## Required before wiring Phase A
 1. Obtain explicit API/product-owner approval for headless use of the four anonymous catalog routes from an independent Cloudflare Worker.
-2. Obtain a provisioned QA WebConnect GUID and business-domain mapping; use synthetic tenant data.
-3. Obtain ActivityGate source access or written technical confirmation of tenant/widget isolation, disabled-widget behavior, cross-business rules and published-activity filtering.
-4. Verify deployed QA ingress matches the inspected APIGateway qa source.
-5. Obtain sanitized actual response fixtures for list, sessions, filters and configuration; map fields only when their types/semantics are confirmed.
-6. Confirm pagination semantics and upstream maximum page size. The local limit=50 is a conservative client bound based on frontend usage, not a verified Gateway maximum. Frontend offsets 0,1,2 do not prove whether Gateway offset is page number or record offset.
-7. Establish per-tenant rate limits, cache isolation, timeouts, redacted logs and schema validation.
-8. Verify FamilyHub guest-cart continuity after login in authorized sandbox; do not run real checkout/payment.
-9. Keep public Mock mode unchanged until QA evidence and approval are recorded.
+2. Obtain a provisioned QA business-owned WebConnect GUID and business-domain mapping; use synthetic tenant data.
+3. Resolve the inactive-widget inconsistency: preferably enforce active status in all four ActivityGate public handlers and add regression tests. Until then, keep the Worker preflight and allowlist; understand that preflight is not atomic.
+4. Obtain ActivityGate owner confirmation of partner/child relationship integrity and published-activity semantics.
+5. Verify deployed QA ingress matches the inspected APIGateway and ActivityGate qa source.
+6. Obtain sanitized actual response fixtures for list, sessions, filters and configuration; map fields only when types/semantics are confirmed.
+7. Confirm pagination semantics and upstream maximum page size. The local limit=50 is a conservative client bound, not a verified Gateway maximum. Frontend offsets 0,1,2 do not prove upstream page semantics; ActivityGate source indicates page-index offset multiplied by limit.
+8. Establish per-tenant rate limits, cache isolation, timeouts, redacted logs and schema validation.
+9. Verify FamilyHub guest-cart continuity after login in authorized sandbox; do not run real checkout/payment.
+10. Keep public Mock mode unchanged until QA evidence and approval are recorded.
 
 ## Security
-The client permits only the three source-confirmed HTTPS API hosts (`apigateway.jumbula.com`, `apigateway.greenteaplanet.com`, `apigateway.aftersearch.com`). It sends no Authorization header or cookies to the four AllowAnonymous actions, validates WebConnect GUIDs, bounds filters and response sizes, and refuses redirects. The tenant resolver accepts only a server-provisioned tenant-key mapping. The browser HMAC key is public client material and is not reused as a Worker secret. The URL builder allows only the three observed FamilyHub origins and validates identifiers before encoding.
+The client permits only the three source-confirmed HTTPS API hosts (`apigateway.jumbula.com`, `apigateway.greenteaplanet.com`, `apigateway.aftersearch.com`). It sends no Authorization header or cookies to the four AllowAnonymous actions, validates WebConnect GUIDs, bounds filters and response sizes, and refuses redirects. The tenant resolver accepts only a server-provisioned active/approved sandbox business-widget mapping and rejects production and partner scope. The FamilyHub URL builder allows only the three observed FamilyHub origins and validates identifiers before encoding.
 
 ## Non-goals
 No parent/family API, child data, cart writes, registration mutation, payment, webhook, production deployment, live model enablement or credential reuse.
@@ -76,7 +92,7 @@ No parent/family API, child data, cart writes, registration mutation, payment, w
 Automated tests use mocked fetch only. No live Gateway calls, token requests, FamilyHub navigation, login, guest cart, registration or payment have been executed. PR remains Draft; do not merge or deploy this integration foundation before review.
 
 ## Evidence classification
-- **CONFIRMED:** APIGateway qa/master source marks four catalog actions AllowAnonymous; gateway does not forward caller Authorization to ActivityGate; exact routes/methods; WebConnect GUID binding; FamilyHub URL encoding and environment hosts; frontend page offsets 0,1,2 and limit 50.
-- **INFERRED:** A no-token server-side client is technically compatible with the inspected Gateway source, subject to deployed ingress and downstream rules.
-- **UNKNOWN/BLOCKED:** ActivityGate tenant/widget enforcement; deployed ingress behavior; headless API-owner approval; actual pagination semantics/limits; actual response DTO guarantees where no Gateway/ActivityGate source fixture is available; FamilyHub cart continuity.
-- **NOT TESTED:** Live Gateway, deployed QA, real FamilyHub navigation/login/cart and any write/payment operation.
+- **CONFIRMED:** APIGateway qa/master source marks four catalog actions AllowAnonymous and does not forward caller Authorization; ActivityGate qa/master relevant 40-file fingerprints match; owner/partner scoping and activity publication predicates; active check only on facets route; existing unit test coverage/coverage gaps; exact routes/methods; WebConnect GUID binding; FamilyHub URL encoding and hosts; frontend page offsets 0,1,2 and limit 50.
+- **INFERRED:** A no-token server-side client is technically compatible with inspected Gateway source, subject to deployed ingress, ActivityGate runtime and API-owner approval. Facet preflight is a best-effort active-widget check, not an atomic revocation guarantee.
+- **UNKNOWN/BLOCKED:** deployed ingress behavior; API-owner approval; live tenant data integrity; explicit policy for disabled widgets; rate limits and effective runtime quotas; actual response DTO guarantees; FamilyHub cart continuity.
+- **NOT TESTED:** live Gateway, deployed QA, real FamilyHub navigation/login/cart and any write/payment operation.
