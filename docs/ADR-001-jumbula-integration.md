@@ -71,6 +71,16 @@ Synthetic example only:
 ```
 Only the tenant key is selected by a fixed route. Widget GUID, business domain and environment come from this server-side mapping, never from the model or an arbitrary browser-supplied ID/host. Partner-owned widgets are not supported in this first pilot because their scope intentionally spans linked businesses and requires an explicit reviewed business set.
 
+
+## QA candidate found in dashboard — 2026-12-14
+The user-provided read-only dashboard inspection reports a candidate named **Parviz test** under **Razi club**, displayed Active with one assignment. The embed snippet exposes a `webConnectKey` (GUID-shaped) and business-domain text `razi-club`. These are candidate clues only:
+- The embed `webConnectKey` is **not yet proven to equal** the APIGateway route's `webConnectId`.
+- Business/club context in the dashboard does not prove the widget's persisted owner type is Business rather than Partner.
+- The single assignment's activity ID, name, publication state and synthetic-data status remain unknown.
+- No authoritative widget GUID, approved synthetic activity, or API-owner approval has been established.
+- The row's unlabeled action opened a delete confirmation; the user dismissed it without confirming. No change was saved and the widget remained Active.
+Therefore this candidate must NOT be added to the Worker tenant allowlist or used for a headless request yet. The public repository intentionally does not store the embed key.
+
 ## Required before wiring Phase A
 1. Obtain explicit API/product-owner approval for headless use of the four anonymous catalog routes from an independent Cloudflare Worker.
 2. Obtain a provisioned QA business-owned WebConnect GUID and business-domain mapping; use synthetic tenant data.
