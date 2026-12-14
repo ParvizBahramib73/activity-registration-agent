@@ -1,6 +1,6 @@
 # Jumbula deterministic recommendation engine
 
-Status: implemented on `feat/jumbula-readonly-foundation`; tested with synthetic normalized catalog records only. Not connected to the parent-facing public widget or an LLM.
+Status: implemented on `feat/jumbula-readonly-foundation`; tested with synthetic normalized catalog records and mocked model calls only. Not connected to the parent-facing public widget.
 
 ## Design
 `backend/agent/jumbula-discovery.mjs` consumes the normalized `JumbulaActivity` catalog and explicit parent criteria. It does not call a model, perform semantic guesses, infer capacity, or create registrations.
@@ -25,12 +25,12 @@ The API does not provide remaining seats. `spotLeft` is configured maximum capac
 
 ## Private QA route
 - `POST /api/internal/jumbula/{tenantKey}/activities`: returns normalized catalog.
-- `POST /api/internal/jumbula/{tenantKey}/recommendations`: accepts `{ "filter": {...}, "criteria": {...} }`, fetches the same guarded four-endpoint snapshot, normalizes it and applies deterministic matching.
+- `POST /api/internal/jumbula/{tenantKey}/recommendations`: accepts explicit `{ "filter": {...}, "criteria": {...} }` or `{ "filter": {...}, "message": "...", "previousCriteria": {...} }`. The message path is AI-gated and uses a separate global inference budget before the same four-endpoint catalog snapshot and deterministic matcher.
 - Both routes require the same private bearer secret, same-origin check, server-side approved Business-owned QA tenant and per-tenant upstream read budget (four units per snapshot). They remain disabled by default.
-- The private console can switch between catalog inspection and recommendation preview. Budget amount and currency must be supplied together. The token is cleared after every request and is not persisted.
+- The private console can switch between catalog inspection, explicit-criteria recommendation preview and an AI-gated natural-language preview. Recommendation preview requires a child age. Budget amount and currency must be supplied together. The token is cleared after every request and is not persisted.
 
 ## LLM boundary
-The future LLM may extract parent intent into this strict criteria schema, but must ask the parent for the child's age before returning recommendations if it is not already known. and explain only the returned match reasons. It must not invent activity IDs, prices, ages, schedules, currency, registration status or URLs. Server-side deterministic validation and tenant scoping remain authoritative. If the model returns an unsupported field or incomplete budget, reject the criteria and ask a clarification.
+`backend/providers/jumbula-intent.mjs` provides a Workers AI tool-calling adapter with one strict `search_jumbula_activities` tool. It receives only the current parent message and previously confirmed criteria; it does not receive tenant IDs, activity IDs, raw catalog records or registration URLs. It must ask the parent for the child's age before returning recommendations if it is not already known. Optional previous preferences are preserved unless the model explicitly returns a `clearFilters` instruction. Budget amount and currency must be extracted together; currency is never inferred from a symbol or location. The server validates tool arguments and runs deterministic matching after extraction. The private route only invokes this provider when `ENABLE_AI=true`, an AI binding exists, and the global inference Durable Object budget allows the call. `ENABLE_AI` remains false by default. No real model invocation has been made in CI; provider tests use a mocked binding. The model must not invent activity IDs, prices, ages, schedules, currency, registration status or URLs.
 
 ## Validation
 Synthetic test coverage in `tests/jumbula-discovery.test.mjs` and `tests/jumbula-handler.test.mjs` covers age/activity/day/price, exact decimal comparison, currency mismatch, missing metadata, grade restriction, session weekday with IANA timezone, waitlist, unknown registration, FamilyHub URL, tenant-scoped route, and invalid criteria. All Gateway fetches are mocked. No live QA request, customer data, registration or payment is involved.
