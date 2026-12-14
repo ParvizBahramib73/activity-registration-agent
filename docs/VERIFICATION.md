@@ -118,3 +118,10 @@ The local branch is `feat/jumbula-readonly-foundation`. The reviewed worktree is
 - **Next phase.** Load one authorized QA snapshot, give the intent model only bounded validated category context and an explicitly requested intent schema, then run deterministic matching against the same in-memory snapshot. Keep inference separately gated and budgeted. Render price, availability and eligibility from mapped catalog fields and retain unknowns. Run authorization and malformed-output tests before any private pilot with real inference.
 
 No deployment, push, commit, merge, registration, payment or paid inference was performed during this review.
+
+
+## Phase B — catalog-grounded AI intent implementation (2026-12-14)
+
+IMPLEMENTED on `feat/parent-agent-phase-b`: the private QA recommendations flow now requires an unambiguous explicit age before upstream access, fetches and normalizes one QA catalog snapshot, projects at most 40 sanitized category/subcategory labels, and supplies only those labels plus validated preferences and the latest parent message to the existing schema-constrained Workers AI intent extractor. The activity tool schema is constrained to the current catalog labels. Unsupported or unclear categories return a clarification with available labels. The deterministic recommendation engine runs against the same in-memory snapshot; no second catalog read is made. Raw catalog rows/descriptions, activity/session IDs, tenant/widget identifiers and credentials are excluded from AI input. AI and QA remain disabled by default.
+
+TESTS: local execution NOT RUN in this environment. Regression tests were updated for category-hint constraints, unsupported category handling, explicit age preflight, no catalog fetch when age is missing, and same-snapshot flow. GitHub Actions verification is pending. No live inference, deployment, registration, payment or production access was performed.
