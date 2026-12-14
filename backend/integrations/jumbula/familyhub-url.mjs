@@ -13,7 +13,7 @@ export function resolveFamilyHubBusinessDomain(activityBusinessDomain,widgetBusi
  return safeSegment(domain,'business domain',80);
 }
 export function buildFamilyHubActivityUrl({origin,bizDomain,activityId,activityType}){
- if(typeof origin!=='string'||origin.length>300||/[\\u0000-\\u0020]/.test(origin))throw new TypeError('Invalid FamilyHub origin');
+ if(typeof origin!=='string'||origin.length>300||/[\u0000-\u0020]/.test(origin))throw new TypeError('Invalid FamilyHub origin');
  const parsed=new URL(origin);
  if(!FAMILY_HUB_ORIGINS.has(parsed.origin)||parsed.pathname!=='/'||parsed.search||parsed.hash)throw new TypeError('Unapproved FamilyHub origin');
  const domain=safeSegment(bizDomain,'business domain',80);
