@@ -11,7 +11,7 @@ A disabled-by-default, authenticated, read-only smoke-test route for an API-owne
 - This pilot resolver accepts only explicitly enabled, approved, business-owned widgets. Partner-owned widgets are intentionally excluded.
 - No real API calls are made by CI; tests inject mocked fetch responses.
 - The route requires a same-origin browser request (or a non-browser request with no Origin header), a 40–256 character bearer token, a server-side allowlist mapping and the private Worker budget Durable Object.
-- Per-tenant read budget: 20 requests/minute and 200/day. Each console action fetches four upstream reads: GetWebConnectFilter first as the active-widget preflight, then GetConfigurationSetting, GetWebConnectActivities and GetWebConnectActivitiesSessions.
+- Per-tenant upstream read budget: 20 endpoint calls/minute and 200/day. Each snapshot is charged four units (GetWebConnectFilter preflight plus three data reads), limiting this pilot to at most five snapshots/minute and 50/day. Each snapshot fetches: GetWebConnectFilter first as the active-widget preflight, then GetConfigurationSetting, GetWebConnectActivities and GetWebConnectActivitiesSessions.
 - Request and response sizes are bounded; no CORS access is enabled.
 
 ## Routes
