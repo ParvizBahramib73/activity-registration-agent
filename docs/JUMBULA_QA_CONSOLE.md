@@ -54,3 +54,11 @@ Set `JUMBULA_QA_ENABLED=false` on the private Worker. The route immediately retu
 - The current endpoint returns the raw WebConnect catalog DTO to the private console. It is not normalized for AI recommendations yet.
 - API response fixtures and deployed QA behavior must be reviewed before wiring this adapter into the parent-facing widget.
 - FamilyHub guest-cart continuity after login remains untested.
+
+## Candidate status (2026-12-14)
+A dashboard row named "Parviz test" under "Razi club" is displayed Active with one assignment. Its embed snippet contains a `webConnectKey` and `razi-club` business-domain value. This is NOT enough to provision the console:
+- `webConnectKey` has not been proven equivalent to the API's `webConnectId`.
+- Persisted Business-vs-Partner ownership is unknown.
+- Assigned activity identity, publication state and synthetic status are unknown.
+- Headless Worker/API-owner approval is unknown.
+Do not put this candidate in `JUMBULA_TENANT_MAP`, do not enable the feature flag and do not make a Gateway request until these facts are verified. The embed key is intentionally not copied into this public repository.
