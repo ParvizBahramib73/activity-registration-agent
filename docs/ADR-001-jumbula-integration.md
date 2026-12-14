@@ -123,3 +123,17 @@ Automated tests use mocked fetch only. No live Gateway calls, token requests, Fa
 
 ## Latest automated verification
 Commit `ca1251fe2421e4019470aa169e0cb58ac2ca76a1` passed GitHub Actions run https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49241286035: 60/60 Node tests, 8/8 Chromium tests and both Cloudflare Wrangler dry-run builds. The integration tests use mocked fetch only. This verifies the client-side preflight behavior and sandbox allowlist validation, not actual widget status in deployed ActivityGate. The preflight is subject to a time-of-check/time-of-use race and does not replace a server-side fix.
+
+## Response normalization implementation — 2026-12-14
+The private route now fetches a four-endpoint snapshot: GetWebConnectFilter (active-widget preflight), then GetConfigurationSetting, GetWebConnectActivities and GetWebConnectActivitiesSessions. It runs `normalizeJumbulaCatalog` before returning data to the private console. The mapper is source-backed and records field provenance (observed, explicitNull, missing, derived, invalid, notApplicable/unknown), quarantines rows without valid activity IDs, and joins sessions by exact activityId.
+
+Important semantics enforced by the mapper:
+- `spotLeft` maps to `reportedScheduleCapacityMaximum`; `remainingSeats` is always null.
+- Sessions `scheduleId` maps to `sessionId` (session record ID).
+- Age bounds are mapped only when `ageType=age`; grade is never converted to age.
+- Unknown ActivityType/registration strings are preserved; only `Class` with valid ID and an activity business domain matching the provisioned tenant can produce a FamilyHub URL.
+- Missing/conflicting business domain fails closed; the mapper does not use the activity slug or guess a fallback.
+- Description HTML is stripped/capped; online meeting links are omitted from model-facing data.
+- Regular registration recommendation requires explicit `isExpired=false`, `isFrozen=false` and `registration.eligible=Regular`; WaitList remains separate and unknown states stay unknown.
+
+Automated synthetic test evidence: 85/85 Node tests passed in GitHub Actions run https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/49259416764. This run's browser and Cloudflare build jobs were still in progress when inspected; use the completed workflow for final all-job status. All API fetches in tests are mocked; no live Jumbula response has been observed. See `docs/JUMBULA_ACTIVITY_NORMALIZATION_SCHEMA.md` and `docs/JUMBULA_RESPONSE_MAPPER_TEST_PLAN.md`.
