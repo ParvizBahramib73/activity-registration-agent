@@ -89,7 +89,7 @@ test('Jumbula QA console has no external scripts or persistent token storage',as
  const html=await readFile(new URL('../apps/demo/jumbula-console.html',import.meta.url),'utf8');
  assert.match(html,/type="password"/);assert.match(html,/token\.value=''/);
  assert.doesNotMatch(html,/<script[^>]+src=/i);assert.doesNotMatch(html,/localStorage|sessionStorage/);
- assert.match(html,/recommendations/);assert.match(html,/maxPrice/);assert.match(html,/currency/);
+ assert.match(html,/recommendations/);assert.match(html,/maxPrice/);assert.match(html,/currency/);assert.match(html,/const body=\{filter\}/);assert.doesNotMatch(html,/\\\\n/);
 });
 
 test('private recommendations route applies deterministic criteria to normalized Jumbula data',async()=>{
