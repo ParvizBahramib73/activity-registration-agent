@@ -52,8 +52,11 @@ export class JumbulaWebConnectClient{
   if(bytes.byteLength>this.maxResponseBytes)throw new Error('Jumbula API response too large');
   try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{throw new Error('Invalid Jumbula API JSON response');}
  }
- getConfiguration(){return this.#request('/WebConnects/'+this.webConnectId+'/GetConfigurationSetting');}
+ // GetWebConnectFilter is the only audited public read that enforces active widget status.
+ // Fail closed before using the other three reads, which do not check active status.
+ async #assertWidgetActive(){await this.getFilters();}
+ async getConfiguration(){await this.#assertWidgetActive();return this.#request('/WebConnects/'+this.webConnectId+'/GetConfigurationSetting');}
  getFilters(){return this.#request('/WebConnects/'+this.webConnectId+'/GetWebConnectFilter');}
- searchActivities(filter={}){return this.#request('/WebConnects/'+this.webConnectId+'/GetWebConnectActivities','POST',{filter:validateFilter(filter)});}
- getActivitySessions(filter={}){return this.#request('/WebConnects/'+this.webConnectId+'/GetWebConnectActivitiesSessions','POST',{filter:validateFilter(filter)});}
+ async searchActivities(filter={}){const safeFilter=validateFilter(filter);await this.#assertWidgetActive();return this.#request('/WebConnects/'+this.webConnectId+'/GetWebConnectActivities','POST',{filter:safeFilter});}
+ async getActivitySessions(filter={}){const safeFilter=validateFilter(filter);await this.#assertWidgetActive();return this.#request('/WebConnects/'+this.webConnectId+'/GetWebConnectActivitiesSessions','POST',{filter:safeFilter});}
 }
