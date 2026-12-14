@@ -29,6 +29,10 @@
 <label for="currency">Budget currency (required with amount)</label><input id="currency" maxlength="3" pattern="[A-Z]{3}" placeholder="e.g. USD">
 <p class="muted">Budget comparisons use the full listed tuition maximum and require an exact currency match. Unknown age, price, schedule or registration data is never guessed.</p>
 </div>
+<div id="messageBox" class="hidden">
+<label for="message">Parent message</label><textarea id="message" maxlength="500" placeholder="My child is 8 and is interested in swimming on Saturday."></textarea>
+<p class="muted">AI intent extraction is disabled by default and requires separately approved private QA configuration. Deterministic matching remains authoritative.</p>
+</div>
 <label for="filter">Read-only filter JSON</label>
 <textarea id="filter" name="filter" spellcheck="false">{"offset":0,"limit":50}</textarea>
 <p class="muted">The default requests the first page of the configured public catalog. Page size is capped locally at 50; upstream pagination semantics are not inferred here.</p>
@@ -39,13 +43,16 @@
 </main>
 <script>
 (()=>{
- const form=document.getElementById('form'),token=document.getElementById('token'),button=document.getElementById('submit'),status=document.getElementById('status'),result=document.getElementById('result'),mode=document.getElementById('mode'),criteriaBox=document.getElementById('criteria');
- mode.addEventListener('change',()=>criteriaBox.classList.toggle('hidden',mode.value!=='recommendations'));
+ const form=document.getElementById('form'),token=document.getElementById('token'),button=document.getElementById('submit'),status=document.getElementById('status'),result=document.getElementById('result'),mode=document.getElementById('mode'),criteriaBox=document.getElementById('criteria'),messageBox=document.getElementById('messageBox');
+ mode.addEventListener('change',()=>{criteriaBox.classList.toggle('hidden',mode.value!=='recommendations');messageBox.classList.toggle('hidden',mode.value!=='intent');});
  form.addEventListener('submit',async event=>{
   event.preventDefault();result.textContent='';result.classList.add('hidden');status.textContent='';
   let filter;try{filter=JSON.parse(document.getElementById('filter').value);}catch{status.textContent='Filter must be valid JSON.';return;}
   const secret=token.value;const tenant=document.getElementById('tenant').value;
   const body={filter};
+  if(mode.value==='intent'){
+   const message=document.getElementById('message').value.trim();if(!message){status.textContent='Enter a parent message for AI intent preview.';return;}body.message=message;
+  }
   if(mode.value==='recommendations'){
    const age=document.getElementById('age').value,activity=document.getElementById('activity').value.trim(),day=document.getElementById('day').value,maxPrice=document.getElementById('maxPrice').value.trim(),currency=document.getElementById('currency').value.trim().toUpperCase();
    const criteria={};if(age===''){status.textContent='Enter the child age before previewing recommendations.';return;}criteria.age=Number(age);if(activity)criteria.activity=activity;if(day)criteria.day=day;if(maxPrice!=='')criteria.maxPrice=maxPrice;if(currency)criteria.currency=currency;
