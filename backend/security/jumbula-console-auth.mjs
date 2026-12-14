@@ -6,7 +6,7 @@ export async function authorizeJumbulaConsole(request,env){
  const header=request.headers.get('Authorization')??'';
  const candidate=header.startsWith('Bearer ')?header.slice(7):'';
  const expectedValid=typeof expected==='string'&&expected.length>=40&&expected.length<=256;
- const candidateValid=candidate.length>=40&&candidate.length<=256&&!/[\\u0000-\\u0020]/.test(candidate);
+ const candidateValid=candidate.length>=40&&candidate.length<=256&&!/[\u0000-\u0020]/.test(candidate);
  const url=new URL(request.url);
  const origin=request.headers.get('Origin');
  const sameOrigin=origin===null||origin===url.origin;
