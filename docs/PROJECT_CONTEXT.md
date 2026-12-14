@@ -57,3 +57,8 @@ Local mock-only Node preview, Playwright 1.58.2 desktop/mobile viewport scenario
 
 ## Phase 8 verification (2026-12-12)
 TESTED: commit 22ae1234340a54e0596e14781cd6f30a2eeabe16, GitHub Actions run https://github.com/ParvizBahramib73/activity-registration-agent/actions/runs/48993672138. All three jobs succeeded (Node tests, browser, Cloudflare dry-run). Earlier run 48992432398 explicitly logged 32/32 Node tests and 2/2 Chromium scenarios after pinning Ubuntu 24.04; first browser run failed because Ubuntu 26.04 was unsupported by Playwright 1.58.2. Wrangler 4.102.0 verified on Node 22.16.0. Command: npm exec --yes --package=wrangler@4.102.0 -- wrangler deploy --dry-run --config wrangler.preview.toml --outdir /tmp/activity-preview. Log: 9 asset files, 31.27 KiB bundle / 6.43 KiB gzip, ASSETS binding, ENABLE_AI=false, dry-run exit. No deployed Worker or live AI/DO runtime verified. Preview target activity-registration-agent-demo is separate from original Worker. Owner must authorize release and authenticate locally or through Cloudflare dashboard; never share credentials. Next: deploy only preview config after verifying free plan and target, smoke test health, both clubs and registration, then separately authorize guarded private AI test. Real mobile and separate host origins still NOT RUN. Lockfile still pending.
+
+
+## Private QA anonymous bootstrap (2026-12-14)
+
+Private QA now acquires one invocation-scoped anonymous bearer using the owner-approved unsigned QA bootstrap. Private development retains its existing behavior. The QA budget reserves five upstream calls before acquiring a token. Rollout flags and AI settings are unchanged.

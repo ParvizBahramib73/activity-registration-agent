@@ -40,3 +40,24 @@ test('invalid route, method or browser origin cannot reserve inference',async()=
  assert.equal(await authorizeInference(new Request('https://demo.example/api/demo/brightkids/chat',{method:'POST',headers:{...auth,Origin:'https://demo.example'}}),env),true);
  assert.equal(calls,1);
 });
+
+test('Jumbula snapshots reserve four upstream reads atomically per tenant',async()=>{
+ let state;
+ const storage={transaction:async fn=>fn({get:async()=>state,put:async(k,v)=>{state=v;}})};
+ const makeRequest=(units=4)=>new Request('https://budget.internal/reserve-jumbula',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tenantKey:'demo-club',units})});
+ const budget=new InferenceBudget({storage});
+ assert.equal((await budget.fetch(makeRequest(1))).status,400);
+ for(let i=0;i<5;i++)assert.equal((await budget.fetch(makeRequest())).status,204);
+ assert.equal(state.perMinute,20);assert.equal(state.daily,20);
+ assert.equal((await budget.fetch(makeRequest())).status,429);
+});
+
+
+test('concurrent QA snapshots respect the five-unit business budget',async()=>{
+ let state;let queued=Promise.resolve();
+ const storage={transaction(fn){const result=queued.then(()=>fn({get:async()=>state,put:async(key,value)=>{state=value;}}));queued=result.catch(()=>{});return result;}};
+ const budget=new InferenceBudget({storage});
+ const requests=Array.from({length:12},()=>budget.fetch(new Request('https://budget.internal/reserve-jumbula',{method:'POST',body:JSON.stringify({tenantKey:'test-club',units:5})})));
+ const statuses=(await Promise.all(requests)).map(response=>response.status);
+ assert.equal(statuses.filter(status=>status===204).length,4);assert.equal(statuses.filter(status=>status===429).length,8);assert.equal(state.daily,20);
+});

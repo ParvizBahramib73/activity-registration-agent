@@ -5,6 +5,9 @@ workers_dev = true
 
 [vars]
 ENABLE_AI = "false"
+JUMBULA_QA_ENABLED = "false"
+JUMBULA_CONSOLE_VISIBLE = "false"
+JUMBULA_TENANT_MAP = "{}"
 
 [assets]
 directory = "./apps/demo"
