@@ -44,6 +44,7 @@ test('valid QA request fetches four anonymous reads and returns normalized catal
  for(const call of calls){assert.equal(call.init.headers.Authorization,undefined);assert.equal(call.init.credentials,'omit');}
  assert.deepEqual(calls.map(call=>call.init.method),['GET','GET','POST','POST']);
  assert.equal(e._budgetCalls.length,1);
+ assert.deepEqual(JSON.parse(e._budgetCalls[0].init.body),{tenantKey:'demo-club',units:4});
 });
 test('invalid filters and unprovisioned tenants never call Jumbula',async()=>{
  let upstream=0;const handler=createJumbulaHandler({fetchImpl:async()=>{upstream++;return Response.json(payload);}});
@@ -72,13 +73,14 @@ test('private console token comparison rejects malformed values',async()=>{
  assert.equal(await authorizeJumbulaConsole(request({token:'bad'}),env()),false);
  assert.equal(await authorizeJumbulaConsole(request({origin:'https://evil.example'}),env()),false);
 });
-test('per-tenant read budget has bounded minute and daily caps',()=>{
+test('per-tenant read budget charges four upstream reads per snapshot',()=>{
  let state=null;let now=Date.UTC(2026,11,14,12,0,0);
- for(let i=0;i<JUMBULA_MINUTE_LIMIT;i++){state=reserveJumbulaRead(state,now);assert.ok(state);}
+ for(let i=0;i<JUMBULA_MINUTE_LIMIT/4;i++){state=reserveJumbulaRead(state,now);assert.ok(state);}
+ assert.equal(state.perMinute,JUMBULA_MINUTE_LIMIT);
  assert.equal(reserveJumbulaRead(state,now),null);
  now+=60000;state=reserveJumbulaRead(state,now);assert.ok(state);
  const day=Math.floor(now/86400000),minute=Math.floor(now/60000);
- const almostFull={day,minute,daily:JUMBULA_DAILY_LIMIT-1,perMinute:0};
+ const almostFull={day,minute,daily:JUMBULA_DAILY_LIMIT-4,perMinute:0};
  const finalSlot=reserveJumbulaRead(almostFull,now);assert.equal(finalSlot.daily,JUMBULA_DAILY_LIMIT);
  assert.equal(reserveJumbulaRead(finalSlot,now),null);
  assert.ok(JUMBULA_DAILY_LIMIT>JUMBULA_MINUTE_LIMIT);
