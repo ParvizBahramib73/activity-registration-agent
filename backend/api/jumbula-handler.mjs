@@ -33,9 +33,9 @@ async function reserveTenantRead(env,tenant,units){
 const AGE_WORDS=new Map(['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen'].map((word,index)=>[word,index]));
 function explicitAgeHint(message){
  const matches=[];
- const digitPatterns=[/\b(?:age|aged)\s*(?:is\s*)?(\d{1,2})\b/ig,/\b(\d{1,2})\s*[- ]?year[- ]old\b/ig,/\b(?:he|she|they|my child|my son|my daughter)\s+(?:is|are|'s)\s*(\d{1,2})\b/ig];
+ const digitPatterns=[/\b(?:age|aged)\s*(?:is\s*)?(\d{1,2})\b/ig,/\b(\d{1,2})\s*[- ]?year[- ]old\b/ig,/\b(?:he|she|they|my child|my son|my daughter)\s+(?:is|are)\s*(\d{1,2})\b/ig,/\b(?:he|she|they)'s\s*(\d{1,2})\b/ig];
  for(const pattern of digitPatterns){for(const match of message.matchAll(pattern)){const age=Number(match[1]);if(Number.isInteger(age)&&age>=0&&age<=18)matches.push(age);}}
- const wordPattern=/\b(?:age|aged)\s+(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\b|\b(?:he|she|they|my child|my son|my daughter)\s+(?:is|are|'s)\s+(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\b|\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\s*[- ]?year[- ]old\b/ig;
+ const wordPattern=/\b(?:age|aged)\s*(?:is\s+)?(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\b|\b(?:he|she|they|my child|my son|my daughter)\s+(?:is|are)\s+(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\b|\b(?:he|she|they)'s\s+(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\b|\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\s*[- ]?year[- ]old\b/ig;
  for(const match of message.matchAll(wordPattern)){const word=match[1]??match[2]??match[3];if(AGE_WORDS.has(word.toLowerCase()))matches.push(AGE_WORDS.get(word.toLowerCase()));}
  const unique=[...new Set(matches)];
  return unique.length>1?{ambiguous:true}:{age:unique.length===1?unique[0]:undefined};
@@ -93,7 +93,7 @@ export function createJumbulaHandler({fetchImpl=globalThis.fetch}={}){
     try{criteria=await jumbulaIntentAI(env.AI)(body.message,criteria,categoryHints);}
     catch(error){
      if(error?.code==='no_tool_call'||error?.code==='unsupported_category'){
-      return json({status:'needs_input',prompt:'I could not confidently match that activity to this club’s catalog. Please choose an available category or describe what you are looking for.',availableCategories:categoryHints,criteria:previous});
+      return json({status:'needs_input',prompt:'I could not confidently match that activity to this club’s catalog. Please choose an available category or describe what you are looking for.',availableCategories:categoryHints,criteria});
      }
      return json({error:'Unable to extract search criteria',code:['provider_request_failed','output_limit','no_tool_call','multiple_tool_calls','unexpected_tool','invalid_tool_json','invalid_tool_arguments','unsupported_category'].includes(error?.code)?error.code:'invalid_tool_arguments'},422);
     }

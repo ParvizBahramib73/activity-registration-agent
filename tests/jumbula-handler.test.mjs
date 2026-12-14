@@ -215,9 +215,16 @@ test('explicit age words are accepted but ambiguous or absent age asks before ca
  assert.equal(aiCalls,1);assert.equal(upstream,5);
 });
 
+test('contraction age is recognized before catalog access',async()=>{
+ const handler=createJumbulaHandler({fetchImpl:async url=>Response.json(payload(url))});
+ const e=env({ENABLE_AI:'true',AI:{run:async()=>({choices:[{message:{tool_calls:[{function:{name:'search_jumbula_activities',arguments:JSON.stringify({age:11,activity:'Soccer'})}}]}}]})}});
+ const response=await handler(request({endpoint:'recommendations',body:{message:"He's 11 and wants soccer."}}),e);const body=await response.json();
+ assert.equal(response.status,200);assert.equal(body.data.criteria.age,11);assert.equal(body.data.summary.matched,1);
+});
+
 test('unsupported catalog category returns clarification instead of fabricated matches',async()=>{
  const handler=createJumbulaHandler({fetchImpl:async url=>Response.json(payload(url))});
  const e=env({ENABLE_AI:'true',AI:{run:async()=>({choices:[{message:{tool_calls:[{function:{name:'search_jumbula_activities',arguments:JSON.stringify({age:8,activity:'Gymnastics'})}}]}}]})}});
  const response=await handler(request({endpoint:'recommendations',body:{message:'My child is 8 and wants gymnastics.'}}),e);const body=await response.json();
- assert.equal(response.status,200);assert.equal(body.status,'needs_input');assert.deepEqual(body.availableCategories,['Soccer']);
+ assert.equal(response.status,200);assert.equal(body.status,'needs_input');assert.deepEqual(body.availableCategories,['Soccer']);assert.equal(body.criteria.age,8);
 });
