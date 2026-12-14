@@ -6,7 +6,7 @@ Status: implemented on `feat/jumbula-readonly-foundation`; tested with synthetic
 `backend/agent/jumbula-discovery.mjs` consumes the normalized `JumbulaActivity` catalog and explicit parent criteria. It does not call a model, perform semantic guesses, infer capacity, or create registrations.
 
 Accepted criteria:
-- `age`: integer 0–18.
+- `age`: integer 0–18; the private recommendation route and console require an explicit child age before previewing results. The pure matcher accepts omitted age for offline/general use, but a parent-facing flow must ask rather than infer it.
 - `activity`: exact category or subcategory label.
 - `day`: one of Monday–Sunday; uses source weekday summary, or a session's local weekday only when an IANA time-zone is available.
 - `maxPrice` + `currency`: both required together; amount is a decimal string and currency is a three-letter uppercase code. Exact decimal comparison is used without floating-point rounding. The full listed price maximum must be within the budget and currency must match exactly.
@@ -30,7 +30,7 @@ The API does not provide remaining seats. `spotLeft` is configured maximum capac
 - The private console can switch between catalog inspection and recommendation preview. Budget amount and currency must be supplied together. The token is cleared after every request and is not persisted.
 
 ## LLM boundary
-The future LLM may extract parent intent into this strict criteria schema and explain only the returned match reasons. It must not invent activity IDs, prices, ages, schedules, currency, registration status or URLs. Server-side deterministic validation and tenant scoping remain authoritative. If the model returns an unsupported field or incomplete budget, reject the criteria and ask a clarification.
+The future LLM may extract parent intent into this strict criteria schema, but must ask the parent for the child's age before returning recommendations if it is not already known. and explain only the returned match reasons. It must not invent activity IDs, prices, ages, schedules, currency, registration status or URLs. Server-side deterministic validation and tenant scoping remain authoritative. If the model returns an unsupported field or incomplete budget, reject the criteria and ask a clarification.
 
 ## Validation
 Synthetic test coverage in `tests/jumbula-discovery.test.mjs` and `tests/jumbula-handler.test.mjs` covers age/activity/day/price, exact decimal comparison, currency mismatch, missing metadata, grade restriction, session weekday with IANA timezone, waitlist, unknown registration, FamilyHub URL, tenant-scoped route, and invalid criteria. All Gateway fetches are mocked. No live QA request, customer data, registration or payment is involved.
