@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHandler} from '../backend/api/handler.mjs';
+import {workersAI} from '../backend/providers/workers-ai.mjs';
+const catalog=JSON.parse(readFileSync(new URL('../data/catalog.json',import.meta.url),'utf8'));
+const handle=createHandler(catalog);
+const req=(body,tenant='brightkids')=>new Request('https://demo.example/api/demo/'+tenant+'/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+const message='Soccer for my 8-year-old on Saturday under $150';
+test('mock discovery returns catalog-backed result',async()=>{const r=await handle(req({message}));assert.equal(r.status,200);const b=await r.json();assert.equal(b.mode,'mock');assert.deepEqual(b.programs.map(p=>p.programId),['bk-01']);});
+test('health and favicon never infer',async()=>{const env={ENABLE_AI:'true',AI:{run(){throw Error('unexpected');}},authorizeInference(){throw Error('unexpected');}};for(const path of ['/health','/favicon.ico'])assert.ok((await handle(new Request('https://demo.example'+path),env)).ok);});
+test('client cannot enable AI or change tenant in body',async()=>{assert.equal((await handle(req({message,tenantId:'future-minds'}))).status,400);assert.equal((await handle(req({message,mode:'ai'}))).status,400);});
+test('default AI kill switch',async()=>{let calls=0;const b=await (await handle(req({message}),{AI:{run(){calls++;}},ENABLE_AI:'true'})).json();assert.equal(calls,0);assert.equal(b.mode,'mock');});
+test('stubbed model tool call uses catalog',async()=>{const env={ENABLE_AI:'true',authorizeInference:async()=>true,AI:{run:async()=>({choices:[{message:{tool_calls:[{function:{name:'search_programs',arguments:JSON.stringify({age:8,activity:'soccer',day:'Saturday'})}}]}}]})}};const b=await(await handle(req({message}),env)).json();assert.equal(b.mode,'ai');assert.equal(b.programs[0].programId,'bk-01');});
+test('forged model tool arguments fall back',async()=>{const env={ENABLE_AI:'true',authorizeInference:async()=>true,AI:{run:async()=>({tool_calls:[{name:'search_programs',arguments:{age:8,tenantId:'future-minds'}}]})}};const b=await(await handle(req({message}),env)).json();assert.equal(b.mode,'mock');assert.equal(b.fallback,true);assert.ok(b.programs.every(p=>p.tenantId==='brightkids'));});
+test('missing age and oversized request',async()=>{const b=await(await handle(req({message:'soccer'}))).json();assert.equal(b.programs.length,0);assert.match(b.message,/How old/);assert.equal((await handle(req({message:'x'.repeat(5000)}))).status,400);});
+test('provider refuses arbitrary tools',async()=>{await assert.rejects(workersAI({run:async()=>({tool_calls:[{name:'register',arguments:{}}]})})('register'));});

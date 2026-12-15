@@ -1,0 +1,675 @@
+{
+  "synthetic": true,
+  "clubs": [
+    {
+      "id": "brightkids",
+      "name": "BrightKids Sports Club"
+    },
+    {
+      "id": "future-minds",
+      "name": "Future Minds Academy"
+    }
+  ],
+  "programs": [
+    {
+      "programId": "bk-01",
+      "tenantId": "brightkids",
+      "name": "Soccer Beginners",
+      "category": "soccer",
+      "description": "Synthetic soccer course for ages 7–10; beginner level.",
+      "minAge": 7,
+      "maxAge": 10,
+      "schedule": {
+        "day": "Saturday",
+        "localTime": "10:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 12000,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 4,
+      "level": "beginner",
+      "active": true
+    },
+    {
+      "programId": "bk-02",
+      "tenantId": "brightkids",
+      "name": "Soccer Skills",
+      "category": "soccer",
+      "description": "Synthetic soccer course for ages 9–12; intermediate level.",
+      "minAge": 9,
+      "maxAge": 12,
+      "schedule": {
+        "day": "Sunday",
+        "localTime": "14:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 14500,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 6,
+      "level": "intermediate",
+      "active": true
+    },
+    {
+      "programId": "bk-03",
+      "tenantId": "brightkids",
+      "name": "Soccer Tots",
+      "category": "soccer",
+      "description": "Synthetic soccer course for ages 4–6; beginner level.",
+      "minAge": 4,
+      "maxAge": 6,
+      "schedule": {
+        "day": "Saturday",
+        "localTime": "10:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 8500,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 5,
+      "level": "beginner",
+      "active": true
+    },
+    {
+      "programId": "bk-04",
+      "tenantId": "brightkids",
+      "name": "Swimming Basics",
+      "category": "swimming",
+      "description": "Synthetic swimming course for ages 6–10; beginner level.",
+      "minAge": 6,
+      "maxAge": 10,
+      "schedule": {
+        "day": "Saturday",
+        "localTime": "14:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 13500,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 0,
+      "level": "beginner",
+      "active": true
+    },
+    {
+      "programId": "bk-05",
+      "tenantId": "brightkids",
+      "name": "Swimming Skills",
+      "category": "swimming",
+      "description": "Synthetic swimming course for ages 9–13; intermediate level.",
+      "minAge": 9,
+      "maxAge": 13,
+      "schedule": {
+        "day": "Wednesday",
+        "localTime": "10:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 15500,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 4,
+      "level": "intermediate",
+      "active": true
+    },
+    {
+      "programId": "bk-06",
+      "tenantId": "brightkids",
+      "name": "Basketball Basics",
+      "category": "basketball",
+      "description": "Synthetic basketball course for ages 7–11; beginner level.",
+      "minAge": 7,
+      "maxAge": 11,
+      "schedule": {
+        "day": "Sunday",
+        "localTime": "14:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 10000,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 8,
+      "level": "beginner",
+      "active": true
+    },
+    {
+      "programId": "bk-07",
+      "tenantId": "brightkids",
+      "name": "Basketball Skills",
+      "category": "basketball",
+      "description": "Synthetic basketball course for ages 10–14; intermediate level.",
+      "minAge": 10,
+      "maxAge": 14,
+      "schedule": {
+        "day": "Friday",
+        "localTime": "10:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 15500,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 3,
+      "level": "intermediate",
+      "active": true
+    },
+    {
+      "programId": "bk-08",
+      "tenantId": "brightkids",
+      "name": "Gymnastics Basics",
+      "category": "gymnastics",
+      "description": "Synthetic gymnastics course for ages 5–9; beginner level.",
+      "minAge": 5,
+      "maxAge": 9,
+      "schedule": {
+        "day": "Saturday",
+        "localTime": "14:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 11000,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 6,
+      "level": "beginner",
+      "active": true
+    },
+    {
+      "programId": "bk-09",
+      "tenantId": "brightkids",
+      "name": "Gymnastics Skills",
+      "category": "gymnastics",
+      "description": "Synthetic gymnastics course for ages 8–12; intermediate level.",
+      "minAge": 8,
+      "maxAge": 12,
+      "schedule": {
+        "day": "Tuesday",
+        "localTime": "10:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 13000,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 2,
+      "level": "intermediate",
+      "active": true
+    },
+    {
+      "programId": "bk-10",
+      "tenantId": "brightkids",
+      "name": "Tennis Basics",
+      "category": "tennis",
+      "description": "Synthetic tennis course for ages 7–12; beginner level.",
+      "minAge": 7,
+      "maxAge": 12,
+      "schedule": {
+        "day": "Saturday",
+        "localTime": "14:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 14000,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 5,
+      "level": "beginner",
+      "active": true
+    },
+    {
+      "programId": "bk-11",
+      "tenantId": "brightkids",
+      "name": "Track Club",
+      "category": "running",
+      "description": "Synthetic running course for ages 8–14; all level.",
+      "minAge": 8,
+      "maxAge": 14,
+      "schedule": {
+        "day": "Sunday",
+        "localTime": "10:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 9000,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 10,
+      "level": "all",
+      "active": true
+    },
+    {
+      "programId": "bk-12",
+      "tenantId": "brightkids",
+      "name": "Martial Arts",
+      "category": "martial arts",
+      "description": "Synthetic martial arts course for ages 6–12; beginner level.",
+      "minAge": 6,
+      "maxAge": 12,
+      "schedule": {
+        "day": "Thursday",
+        "localTime": "14:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 12500,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 7,
+      "level": "beginner",
+      "active": true
+    },
+    {
+      "programId": "bk-13",
+      "tenantId": "brightkids",
+      "name": "Dance Movement",
+      "category": "dance",
+      "description": "Synthetic dance course for ages 5–9; beginner level.",
+      "minAge": 5,
+      "maxAge": 9,
+      "schedule": {
+        "day": "Saturday",
+        "localTime": "10:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 9500,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 4,
+      "level": "beginner",
+      "active": true
+    },
+    {
+      "programId": "bk-14",
+      "tenantId": "brightkids",
+      "name": "Volleyball",
+      "category": "volleyball",
+      "description": "Synthetic volleyball course for ages 10–15; beginner level.",
+      "minAge": 10,
+      "maxAge": 15,
+      "schedule": {
+        "day": "Sunday",
+        "localTime": "14:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 11500,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 6,
+      "level": "beginner",
+      "active": true
+    },
+    {
+      "programId": "bk-15",
+      "tenantId": "brightkids",
+      "name": "Closed Soccer Camp",
+      "category": "soccer",
+      "description": "Synthetic soccer course for ages 7–12; all level.",
+      "minAge": 7,
+      "maxAge": 12,
+      "schedule": {
+        "day": "Saturday",
+        "localTime": "10:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 8000,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 8,
+      "level": "all",
+      "active": false
+    },
+    {
+      "programId": "fm-01",
+      "tenantId": "future-minds",
+      "name": "Junior Robotics Lab",
+      "category": "robotics",
+      "description": "Synthetic robotics course for ages 8–12; beginner level.",
+      "minAge": 8,
+      "maxAge": 12,
+      "schedule": {
+        "day": "Saturday",
+        "localTime": "14:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 12000,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 5,
+      "level": "beginner",
+      "active": true
+    },
+    {
+      "programId": "fm-02",
+      "tenantId": "future-minds",
+      "name": "Robotics Advanced",
+      "category": "robotics",
+      "description": "Synthetic robotics course for ages 11–15; intermediate level.",
+      "minAge": 11,
+      "maxAge": 15,
+      "schedule": {
+        "day": "Sunday",
+        "localTime": "10:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 17000,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 3,
+      "level": "intermediate",
+      "active": true
+    },
+    {
+      "programId": "fm-03",
+      "tenantId": "future-minds",
+      "name": "Coding Basics",
+      "category": "coding",
+      "description": "Synthetic coding course for ages 7–10; beginner level.",
+      "minAge": 7,
+      "maxAge": 10,
+      "schedule": {
+        "day": "Saturday",
+        "localTime": "14:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 9500,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 8,
+      "level": "beginner",
+      "active": true
+    },
+    {
+      "programId": "fm-04",
+      "tenantId": "future-minds",
+      "name": "Game Design",
+      "category": "coding",
+      "description": "Synthetic coding course for ages 10–14; intermediate level.",
+      "minAge": 10,
+      "maxAge": 14,
+      "schedule": {
+        "day": "Sunday",
+        "localTime": "10:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 14500,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 5,
+      "level": "intermediate",
+      "active": true
+    },
+    {
+      "programId": "fm-05",
+      "tenantId": "future-minds",
+      "name": "Science Explorers",
+      "category": "science",
+      "description": "Synthetic science course for ages 6–10; beginner level.",
+      "minAge": 6,
+      "maxAge": 10,
+      "schedule": {
+        "day": "Saturday",
+        "localTime": "14:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 9000,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 6,
+      "level": "beginner",
+      "active": true
+    },
+    {
+      "programId": "fm-06",
+      "tenantId": "future-minds",
+      "name": "Chemistry Lab",
+      "category": "science",
+      "description": "Synthetic science course for ages 11–15; intermediate level.",
+      "minAge": 11,
+      "maxAge": 15,
+      "schedule": {
+        "day": "Wednesday",
+        "localTime": "10:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 15500,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 0,
+      "level": "intermediate",
+      "active": true
+    },
+    {
+      "programId": "fm-07",
+      "tenantId": "future-minds",
+      "name": "Art Studio",
+      "category": "art",
+      "description": "Synthetic art course for ages 5–9; beginner level.",
+      "minAge": 5,
+      "maxAge": 9,
+      "schedule": {
+        "day": "Saturday",
+        "localTime": "14:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 8500,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 7,
+      "level": "beginner",
+      "active": true
+    },
+    {
+      "programId": "fm-08",
+      "tenantId": "future-minds",
+      "name": "Watercolor",
+      "category": "art",
+      "description": "Synthetic art course for ages 9–13; all level.",
+      "minAge": 9,
+      "maxAge": 13,
+      "schedule": {
+        "day": "Sunday",
+        "localTime": "10:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 10500,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 4,
+      "level": "all",
+      "active": true
+    },
+    {
+      "programId": "fm-09",
+      "tenantId": "future-minds",
+      "name": "Piano Basics",
+      "category": "music",
+      "description": "Synthetic music course for ages 6–12; beginner level.",
+      "minAge": 6,
+      "maxAge": 12,
+      "schedule": {
+        "day": "Tuesday",
+        "localTime": "14:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 15000,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 2,
+      "level": "beginner",
+      "active": true
+    },
+    {
+      "programId": "fm-10",
+      "tenantId": "future-minds",
+      "name": "Music Makers",
+      "category": "music",
+      "description": "Synthetic music course for ages 4–7; beginner level.",
+      "minAge": 4,
+      "maxAge": 7,
+      "schedule": {
+        "day": "Saturday",
+        "localTime": "10:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 7500,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 6,
+      "level": "beginner",
+      "active": true
+    },
+    {
+      "programId": "fm-11",
+      "tenantId": "future-minds",
+      "name": "Creative Writing",
+      "category": "writing",
+      "description": "Synthetic writing course for ages 9–14; all level.",
+      "minAge": 9,
+      "maxAge": 14,
+      "schedule": {
+        "day": "Friday",
+        "localTime": "14:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 8500,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 8,
+      "level": "all",
+      "active": true
+    },
+    {
+      "programId": "fm-12",
+      "tenantId": "future-minds",
+      "name": "Chess Club",
+      "category": "chess",
+      "description": "Synthetic chess course for ages 7–13; beginner level.",
+      "minAge": 7,
+      "maxAge": 13,
+      "schedule": {
+        "day": "Sunday",
+        "localTime": "10:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 8000,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 10,
+      "level": "beginner",
+      "active": true
+    },
+    {
+      "programId": "fm-13",
+      "tenantId": "future-minds",
+      "name": "Engineering Lab",
+      "category": "engineering",
+      "description": "Synthetic engineering course for ages 10–15; all level.",
+      "minAge": 10,
+      "maxAge": 15,
+      "schedule": {
+        "day": "Saturday",
+        "localTime": "14:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 14000,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 4,
+      "level": "all",
+      "active": true
+    },
+    {
+      "programId": "fm-14",
+      "tenantId": "future-minds",
+      "name": "Digital Art",
+      "category": "art",
+      "description": "Synthetic art course for ages 10–15; intermediate level.",
+      "minAge": 10,
+      "maxAge": 15,
+      "schedule": {
+        "day": "Thursday",
+        "localTime": "10:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 12500,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 5,
+      "level": "intermediate",
+      "active": true
+    },
+    {
+      "programId": "fm-15",
+      "tenantId": "future-minds",
+      "name": "Closed Coding Camp",
+      "category": "coding",
+      "description": "Synthetic coding course for ages 7–12; all level.",
+      "minAge": 7,
+      "maxAge": 12,
+      "schedule": {
+        "day": "Saturday",
+        "localTime": "14:00",
+        "timeZone": "America/New_York"
+      },
+      "price": {
+        "amountMinor": 8000,
+        "currency": "USD",
+        "basis": "course"
+      },
+      "remainingSeats": 8,
+      "level": "all",
+      "active": false
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+name: Catalog and discovery tests
+on:
+  pull_request:
+  push:
+    branches: [master, feat/catalog-foundation]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: node --version
+      - run: node --test tests/*.test.mjs
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+  cloudflare-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: npm exec --yes --package=wrangler@4.102.0 -- wrangler --version
+      - run: npm exec --yes --package=wrangler@4.102.0 -- wrangler deploy --dry-run --config wrangler.preview.toml --outdir /tmp/activity-preview
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+      - run: npm exec --yes --package=wrangler@4.102.0 -- wrangler deploy --dry-run --config wrangler.ai-test.toml --outdir /tmp/activity-ai-test
+        env:
+          WRANGLER_SEND_METRICS: 'false'
